@@ -1,0 +1,46 @@
+# Python 运行缓存
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# OS
+.DS_Store
+Thumbs.db
+
+# 日志
+*.log
+
+# 训练输出（如果有的话）
+*.safetensors
+*.bin
+checkpoint-*/
+
+# 本地配置与开发环境
+.env
+.env.*
+!.env.example
+.venv/
+venv/
+.pytest_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+build/
+dist/
+*.egg-info/
+
+# 用户输入与运行产物（不作为源码提交）
+.memory/
+*.db
+*.db-*
+*.sqlite*
+*.csv
+*.xlsx
+*.xls
