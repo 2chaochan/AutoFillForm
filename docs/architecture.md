@@ -12,6 +12,8 @@
 
 导入路径是 `ExcelImporter → MetadataManager / SQLite`，需要创建业务表并写数据。查询和两类导出通过 `database.connect_readonly` 打开现有数据库：URI `mode=ro`、`query_only` 和 authorizer 共同限制写入、ATTACH、PRAGMA 及扩展加载。SQL 关键词检查用于提前反馈，不作为最终权限边界。
 
+ExcelImporter 以单个 Sheet 为事务单位，在替换表之前显式执行 `BEGIN IMMEDIATE`，将建表、数据插入和元数据更新一起提交。MetadataManager 接收外部连接时不提交、不关闭，失败向外抛出，由导入器统一回滚；独立调用仍自行管理事务。字段冲突在写入前拒绝。多 Sheet 保留部分成功的语义，失败 Sheet 的旧状态不变。
+
 主 Agent 和子 Agent 共享 `permission_hook`，导入导出均进入用户确认流程。直接调用 ToolManager 属于内部编程接口，不触发交互 Hook，但查询、导出的数据库只读约束仍然生效。
 
 ## 子任务与技能

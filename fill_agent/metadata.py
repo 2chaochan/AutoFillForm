@@ -3,7 +3,7 @@
 import json
 import sqlite3
 from datetime import datetime
-from typing import Dict, List
+from typing import Dict, List, Optional
 
 
 class MetadataManager:
@@ -57,7 +57,7 @@ class MetadataManager:
             conn.commit()
             return True
         except sqlite3.Error as e:
-            print(f"❌ 创建元数据表失败：{str(e)}")
+            print(f"[元数据表创建失败] {str(e)}")
             return False
         finally:
             if conn:
@@ -70,46 +70,38 @@ class MetadataManager:
         columns: List[str],
         row_count: int,
         source_file: str,
+        *,
+        connection: Optional[sqlite3.Connection] = None,
     ) -> bool:
-        """
-        记录或更新一张表的元数据。
-        使用 INSERT OR REPLACE：如果表名已存在（UNIQUE 约束），
-        则更新元数据（适用于重新导入同一个 Excel 的场景）。
-        Args:
-            table_name:          数据库中的表名
-            original_sheet_name: Excel 原始 Sheet 名
-            columns:             字段名列表
-            row_count:           数据行数
-            source_file:         源 Excel 文件路径
-        Returns:
-            True 表示成功，False 表示失败
+        """记录表元数据；传入连接时加入调用方事务，不提交、不关闭，失败向外抛出。
 
-        注注注：table_id是自增主键，SQLite 自动维护，不需要我们手动插入。新增记录时 SQLite 自动分配数字，不用你传值**。
+        未传连接时保持独立调用的布尔返回约定，由本方法提交或回滚。
         """
+        values = (
+            table_name,
+            original_sheet_name,
+            json.dumps(columns, ensure_ascii=False),
+            row_count,
+            source_file,
+            datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
+        )
+        sql = (
+            f"INSERT OR REPLACE INTO `{self.metadata_table}` "
+            "(`table_name`, `original_sheet_name`, `columns`, `row_count`, `source_file`, `created_at`) "
+            "VALUES (?, ?, ?, ?, ?, ?)"
+        )
+        if connection is not None:
+            connection.execute(sql, values)
+            return True
+
         conn = None
         try:
             conn = self._connect()
-            cursor = conn.cursor()
-            # 这是一条 SQLite 的**插入或替换语句**，用来往元数据表写入一行元数据。
-            insert_sql = f"INSERT OR REPLACE INTO `{self.metadata_table}` (`table_name`, `original_sheet_name`, `columns`, `row_count`, `source_file`, `created_at`) VALUES (?, ?, ?, ?, ?, ?)"
-
-            cursor.execute(
-                insert_sql,
-                (
-                    table_name,
-                    original_sheet_name,
-                    json.dumps(columns, ensure_ascii=False),
-                    row_count,
-                    source_file,
-                    datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
-                ),
-            )
-
-            conn.commit()
-            print(f"✅ 元数据记录成功，table_name={table_name}")
+            with conn:
+                conn.execute(sql, values)
             return True
-        except sqlite3.Error as e:
-            print(f"❌ [元数据写入失败] {e}")
+        except sqlite3.Error as exc:
+            print(f"[元数据写入失败] {exc}")
             return False
         finally:
             if conn:
@@ -148,10 +140,10 @@ class MetadataManager:
                 except json.JSONDecodeError:
                     row_dict["columns"] = []
                 result.append(row_dict)
-            print(f"✅ 查询元数据表成功，共拿到 {len(result)} 条表元数据")
+            print(f"[元数据] 查询成功，共拿到 {len(result)} 条表元数据")
             return result
         except sqlite3.Error as e:
-            print(f"❌ [元数据查询失败] {e}")
+            print(f"[元数据查询失败] {e}")
             return []
         finally:
             if conn:

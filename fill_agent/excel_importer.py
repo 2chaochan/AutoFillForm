@@ -3,6 +3,7 @@
 import os
 import re
 import sqlite3
+from contextlib import closing
 from typing import Dict, List, Tuple
 
 from openpyxl import load_workbook
@@ -164,69 +165,63 @@ class ExcelImporter:
         clean = clean.strip("_")
         return clean if clean else f"col_{fallback_idx}"
 
-    def _create_table(self, table_name: str, columns: List[str]) -> bool:
-        """
-        在数据库中创建业务表。
+    def _validate_columns(self, columns: List[str]) -> None:
+        """在改动旧表前拒绝字段冲突，遵循 SQLite 对 ASCII 标识符的大小写规则。"""
+        seen = set()
+        for column in columns:
+            key = column.lower()
+            if key in seen:
+                raise ValueError(f"字段名冲突：清洗后的字段 '{column}' 重复，请调整 Excel 表头")
+            seen.add(key)
 
-        Args:
-            table_name: 表名
-            columns:    清洗后的字段名列表
+    def _create_table(self, conn: sqlite3.Connection, table_name: str, columns: List[str]):
+        """在调用方事务内替换表；不独立提交，建表失败由调用方回滚。"""
+        col_defs = ", ".join(f"`{col}` TEXT" for col in columns)
+        conn.execute(f"DROP TABLE IF EXISTS `{table_name}`")
+        conn.execute(f"CREATE TABLE `{table_name}` ({col_defs})")
 
-        Returns:
-            True 表示成功
-        """
-        conn = None
-        try:
-            conn = self._connect()
-            cursor = conn.cursor()
-            col_defs = ", ".join([f"`{col}` TEXT" for col in columns])
-            # 先删旧表再建新表，防止重复导入导致数据堆积
-            cursor.execute(f"DROP TABLE IF EXISTS `{table_name}`")
-            cursor.execute(f"CREATE TABLE IF NOT EXISTS `{table_name}` ({col_defs})")
+    def _insert_data(
+        self, conn: sqlite3.Connection, table_name: str, columns: List[str], rows: List[List[str]]
+    ) -> int:
+        """在调用方事务内批量写入，不忽略错误或把失败当作零行成功。"""
+        col_list = ", ".join(f"`{col}`" for col in columns)
+        placeholders = ", ".join("?" for _ in columns)
+        cursor = conn.executemany(
+            f"INSERT INTO `{table_name}` ({col_list}) VALUES ({placeholders})", rows
+        )
+        return cursor.rowcount
 
-            conn.commit()
-
-            return True
-        except sqlite3.Error as e:
-            print(f"[建表失败] {table_name}: {e}")
-            return False
-        finally:
-            if conn:
-                conn.close()
-
-    def _insert_data(self, table_name: str, columns: List[str], rows: List[List[str]]) -> int:
-        """
-        批量插入数据到业务表。
-
-        Args:
-            table_name: 表名
-            columns:    字段名列表
-            rows:       数据行列表
-
-        Returns:
-            成功插入的行数
-        """
-        conn = None
-        try:
-            conn = self._connect()
-            cursor = conn.cursor()
-            col_list = ", ".join([f"`{col}`" for col in columns])
-            placeholders = ", ".join(["?" for _ in columns])
-            insert_sql = (
-                f"INSERT OR IGNORE INTO `{table_name}` ({col_list}) VALUES ({placeholders})"
-            )
-            cursor.executemany(insert_sql, rows)
-
-            conn.commit()
-            return cursor.rowcount
-        except sqlite3.Error as e:
-            print(f"[数据插入失败] {table_name}: {e}")
-            if conn:
-                conn.rollback()
-            return 0
-        finally:
-            if conn:
-                conn.close()
+    def _replace_sheet_data(
+        self,
+        table_name: str,
+        sheet_name: str,
+        columns: List[str],
+        rows: List[List[str]],
+        source_file: str,
+    ) -> int:
+        """每个 Sheet 一个事务：表替换、数据和元数据要么同时提交，要么全部回滚。"""
+        self._validate_columns(columns)
+        if (
+            table_name.lower() == self.metadata_manager.metadata_table.lower()
+            or table_name.lower().startswith("sqlite_")
+        ):
+            raise ValueError(f"表名 '{table_name}' 为系统保留名称，请调整 Sheet 名称")
+        with closing(self._connect()) as conn:
+            with conn:
+                # 必须在 DROP/CREATE 之前显式 BEGIN，确保 SQLite DDL 也能回滚。
+                conn.execute("BEGIN IMMEDIATE")
+                self._create_table(conn, table_name, columns)
+                inserted = self._insert_data(conn, table_name, columns, rows)
+                if not self.metadata_manager.record_table(
+                    table_name=table_name,
+                    original_sheet_name=sheet_name,
+                    columns=columns,
+                    row_count=inserted,
+                    source_file=source_file,
+                    connection=conn,
+                ):
+                    raise sqlite3.DatabaseError("元数据写入失败")
+        return inserted
 
     # 数据行过滤逻辑（从原代码完整保留）
 
@@ -391,74 +386,76 @@ class ExcelImporter:
             result["error"] = f"加载Excel失败: {e}"
             return result
 
-        # 遍历每个 Sheet
-        for sheet_name in wb.sheetnames:
-            # wb.sheetnames 是这个对象的一个只读属性，作用是：返回一个列表，列表中的每个元素是 Excel 文件里所有 Sheet 的名称字符串。顺序和你在 Excel 里看到的 Sheet 标签顺序完全一致。
-            ws = wb[sheet_name]
+        seen_table_names = set()
+        try:
+            # 遍历每个 Sheet
+            for sheet_name in wb.sheetnames:
+                # wb.sheetnames 是这个对象的一个只读属性，作用是：返回一个列表，列表中的每个元素是 Excel 文件里所有 Sheet 的名称字符串。顺序和你在 Excel 里看到的 Sheet 标签顺序完全一致。
+                ws = wb[sheet_name]
 
-            print(f"\n----------------处理Sheet：{sheet_name}----------------")
+                print(f"\n----------------处理Sheet：{sheet_name}----------------")
 
-            # 1. 读取数据（处理合并单元格）
-            # all_data 是一个二维列表，里面每个元素都是一行的单元格值列表（每个单元格值都是字符串类型，空单元格是 ""）
-            all_data = self._read_sheet_data(ws)
+                # 1. 读取数据（处理合并单元格）
+                # all_data 是一个二维列表，里面每个元素都是一行的单元格值列表（每个单元格值都是字符串类型，空单元格是 ""）
+                all_data = self._read_sheet_data(ws)
 
-            if len(all_data) == 0:
-                result["skipped_sheets"].append(f"{sheet_name}（空Sheet）")
-                continue
+                if len(all_data) == 0:
+                    result["skipped_sheets"].append(f"{sheet_name}（空Sheet）")
+                    continue
 
-            # 2. 识别表头
-            header_idx, headers = self._find_header_row(all_data, max_header_row=10)
+                # 2. 识别表头
+                header_idx, headers = self._find_header_row(all_data, max_header_row=10)
 
-            if header_idx == -1 or len(headers) == 0:
-                result["skipped_sheets"].append(f"{sheet_name}（未找到表头）")
-                continue
+                if header_idx == -1 or len(headers) == 0:
+                    result["skipped_sheets"].append(f"{sheet_name}（未找到表头）")
+                    continue
 
-            # 3. 过滤无效数据行
-            data_rows = all_data[header_idx + 1 :]
-            valid_rows = self._filter_valid_rows(data_rows, headers)
+                # 3. 过滤无效数据行
+                data_rows = all_data[header_idx + 1 :]
+                valid_rows = self._filter_valid_rows(data_rows, headers)
 
-            if len(valid_rows) == 0:
-                result["skipped_sheets"].append(f"{sheet_name}（无有效数据）")
-                continue
+                if len(valid_rows) == 0:
+                    result["skipped_sheets"].append(f"{sheet_name}（无有效数据）")
+                    continue
 
-            # 4. 清洗字段名
-            columns = [self._clean_field_name(h, idx + 1) for idx, h in enumerate(headers)]
+                # 4. 清洗字段名
+                columns = [self._clean_field_name(h, idx + 1) for idx, h in enumerate(headers)]
 
-            # 5. 生成表名（清洗 Sheet 名，不加 table_type 前缀）
-            table_name = re.sub(r"[^\u4e00-\u9fa5a-zA-Z0-9_]", "_", sheet_name).strip("_")
-            if not table_name:
-                table_name = f"sheet_{len(result['tables']) + 1}"
+                # 5. 生成表名（清洗 Sheet 名，不加 table_type 前缀）
+                table_name = re.sub(r"[^\u4e00-\u9fa5a-zA-Z0-9_]", "_", sheet_name).strip("_")
+                if not table_name:
+                    table_name = f"sheet_{len(result['tables']) + 1}"
 
-            # 6. 创建业务表
-            if not self._create_table(table_name, columns):
-                result["skipped_sheets"].append(f"{sheet_name}（建表失败）")
-                continue
+                # 清洗后的同名 Sheet 不得在本次导入中互相覆盖。
+                if table_name.lower() in seen_table_names:
+                    result["skipped_sheets"].append(f"{sheet_name}（清洗后表名冲突: {table_name}）")
+                    continue
+                seen_table_names.add(table_name.lower())
 
-            # 7. 插入数据
-            inserted = self._insert_data(table_name, columns, valid_rows)
+                try:
+                    inserted = self._replace_sheet_data(
+                        table_name, sheet_name, columns, valid_rows, excel_path
+                    )
+                except (sqlite3.Error, ValueError) as exc:
+                    result["skipped_sheets"].append(f"{sheet_name}（导入失败: {exc}）")
+                    continue
 
-            # 8. 记录元数据
-            self.metadata_manager.record_table(
-                table_name=table_name,
-                original_sheet_name=sheet_name,
-                columns=columns,
-                row_count=inserted,
-                source_file=excel_path,
-            )
+                result["tables"].append(
+                    {
+                        "table_name": table_name,
+                        "original_sheet_name": sheet_name,
+                        "columns": columns,
+                        "row_count": inserted,
+                    }
+                )
 
-            result["tables"].append(
-                {
-                    "table_name": table_name,
-                    "original_sheet_name": sheet_name,
-                    "columns": columns,
-                    "row_count": inserted,
-                }
-            )
-
-        wb.close()
+        finally:
+            wb.close()
 
         result["success"] = len(result["tables"]) > 0
         if not result["success"]:
             result["error"] = "所有Sheet均导入失败或无有效数据"
+            if result["skipped_sheets"]:
+                result["error"] += ": " + "; ".join(result["skipped_sheets"])
 
         return result

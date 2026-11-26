@@ -58,6 +58,8 @@ FILL_AGENT_MODEL=你的支持工具调用的模型
 
 导入、导出和覆盖文件会请求交互确认。字段不明确时，模型可调用 `ask_user`。查询和导出在 SQLite 执行层强制只读；Excel 导入使用独立写入路径。
 
+Excel 导入以每个 Sheet 为事务单位：替换表、写入数据和更新元数据共同提交，失败则保留旧数据。字段清洗后重名、系统保留表名和同一工作簿中的表名冲突会明确报告；其他 Sheet 可继续导入。
+
 | 命令 | 行为 |
 | --- | --- |
 | `quit` / `exit` / `退出` | 结束程序 |
@@ -108,4 +110,4 @@ docs/                 # 架构和开发说明
 
 测试用临时目录和模型替身，覆盖配置、导入查询导出、只读限制、Hook 隔离、子 Agent 权限、技能定位和记忆恢复，不访问外部模型，也不改动现有数据。CI 配置覆盖 Windows/Linux 与 Python 3.10/3.12；远端执行结果以实际 CI 为准。
 
-进一步说明：[架构](docs/architecture.md)、[开发约定](docs/development.md)、[本次整理与验证](docs/engineering.md)。
+进一步说明：[修改日志](CHANGELOG.md)、[架构](docs/architecture.md)、[开发约定](docs/development.md)、[首次工程化整理与验证](docs/engineering.md)。
