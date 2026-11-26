@@ -111,4 +111,4 @@ docs/                 # 架构和开发说明
 
 测试用临时目录和模型替身，覆盖配置、导入查询导出、只读限制、Hook 隔离、子 Agent 权限、技能定位和记忆恢复，不访问外部模型，也不改动现有数据。CI 配置覆盖 Windows/Linux 与 Python 3.10/3.12；远端执行结果以实际 CI 为准。
 
-进一步说明：[修改日志](CHANGELOG.md)、[架构](docs/architecture.md)、[开发约定](docs/development.md)、[首次工程化整理与验证](docs/engineering.md)。
+进一步说明：[模块学习笔记](docs/learning-notes/README.md)、[修改日志](CHANGELOG.md)、[架构](docs/architecture.md)、[开发约定](docs/development.md)、[首次工程化整理与验证](docs/engineering.md)。
