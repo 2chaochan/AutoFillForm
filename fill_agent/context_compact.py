@@ -57,6 +57,18 @@ class ContextCompactor:
 
         return copy_messages
 
+    @staticmethod
+    def _recent_start(messages: List[Dict], keep_recent: int) -> int:
+        """为合法消息历史选择切点，保留 assistant 调用及紧邻的全部工具结果。
+
+        消息数量是软阈值：切点落在多工具结果中间时，向前保留整个调用组。
+        该方法保护现有调用配对，不负责修复输入历史本身的协议错误。
+        """
+        cut = max(1, len(messages) - keep_recent)
+        while cut > 1 and messages[cut].get("role") == "tool":
+            cut -= 1
+        return cut
+
     def _snip_compact(self, messages: List[Dict]) -> List[Dict]:
         """
         L1 截断压缩：消息数超限时，保留 system + 最近 N 条，中间用占位符替代。
@@ -73,13 +85,9 @@ class ContextCompactor:
 
         system_msg = messages[0]
 
-        # 计算初始切点
-        cut = len(messages) - keep_recent
-
-        # 调整切点：如果切点落在 tool 消息上，往前回退到对应的 assistant 消息
-        # 防止截断后 recent 里出现孤立的 tool 消息（没有对应 assistant 的 tool_calls）
-        while cut > 1 and messages[cut].get("role") == "tool":
-            cut -= 1
+        cut = self._recent_start(messages, keep_recent)
+        if cut == 1:
+            return messages  # 最近调用组已覆盖全部历史，无可丢弃的完整前缀。
 
         recent = messages[cut:]
         skipped = cut - 1
@@ -111,8 +119,7 @@ class ContextCompactor:
             content = messages[i].get("content", "")
             if len(content) > self.micro_compact_threshold:
                 messages[i] = {
-                    "role": "tool",
-                    "tool_call_id": messages[i].get("tool_call_id", ""),
+                    **messages[i],
                     "content": "[Earlier tool result compacted to save context space]",
                 }
 
@@ -120,63 +127,53 @@ class ContextCompactor:
 
     def _tool_result_budget(self, messages: List[Dict]) -> List[Dict]:
         """
-        L3 大结果预算：超大的 tool result 截断，只留预览。专门给【最近 5 条 tool result】服务
-        经过 micro_compact 之后，旧 tool 消息的 content 一定很短，不会再触发 L3 截断。
+        每条工具结果的字符上限，包含预览和截断提示；适用于常规和应急路径。
 
-        策略（与 s08 一致）：
-        当 tool result 超过 max_tool_result_chars 字符时：
-        - 保留前 5000 字符作为预览
-        - 加上截断提示
-        - 原始完整结果丢弃（如果有需要，LLM 可以重新查询）
+        预览最多 5000 字符，且先为提示预留预算。预算不足以容纳完整提示时，
+        使用短提示并按预算截断。微压缩占位符也受相同上限约束。
         """
         for i, m in enumerate(messages):
             if m.get("role") == "tool":
                 content = m.get("content", "")
                 if len(content) > self.max_tool_result_chars:
-                    preview = content[: self.tool_preview_chars]
+                    notice = (
+                        f"\n...[Full result ({len(content)} chars) truncated to save context space]"
+                    )
+                    if len(notice) >= self.max_tool_result_chars:
+                        bounded_content = "[truncated]"[: self.max_tool_result_chars]
+                    else:
+                        preview_chars = min(
+                            self.tool_preview_chars, self.max_tool_result_chars - len(notice)
+                        )
+                        bounded_content = content[:preview_chars] + notice
                     messages[i] = {
-                        "role": "tool",
-                        "tool_call_id": m.get("tool_call_id", ""),
-                        "content": (
-                            preview + f"\n...[Full result ({len(content)} chars) "
-                            f"truncated to save context space]"
-                        ),
+                        **m,
+                        "content": bounded_content,
                     }
 
         return messages
 
     def reactive_compact(self, messages: List[Dict], llm) -> List[Dict]:
         """
-        只有 Reactive 应急压缩才调用这个函数！正常compact()不会调用它，调用 LLM 生成摘要耗 token。非万不得已不要每一轮都生成摘要。
-        应急压缩：API 返回 token 超限时调用。
+        上下文超限时保留 system 和最近完整调用组，并摘要被移除的完整历史。
 
-        每一个大模型都有上下文窗口（Context Window），代表模型一次最多能处理多少个token。
-        例：Qwen2.5‑7B‑Instruct 常见是 32K 上下文，代表：输入 + 输出合计最多约 32768 个 token。
-        你送给模型的messages整套对话历史（system 提示、用户提问、assistant 回答、tool 工具返回）全部会被分词器转成 token。
-        当输入的总 token 数量 > 模型最大上下文窗口，后端（vLLM / OpenAI API）就会抛出 token 超限异常
-        注意：不是字符！是token，中文大概 1token≈1.5‑2 个汉字。
-        一万汉字 ≈ 5000~7000 token。
-
-        策略（与 s08 一致）：
-        - 激进截断：只保留 system + 最近 5 条
-        - 用 LLM 生成旧对话的历史摘要（1 次 API 调用）
-        - 将摘要作为一条 user 消息注入
-
-        Args:
-            messages: 当前对话历史
-            llm:      LLMClient 实例（用于生成摘要）
-
-        Returns:
-            压缩后的 messages
+        最近 5 条是软阈值，不拆开 assistant 的工具调用及其结果。没有可移除的
+        完整前缀时不调用摘要模型。所有返回路径均限制工具结果字符数，并保持
+        原始消息历史不变；字符预算不等同于模型的 token 预算。
         """
         keep_recent = self.reactive_keep_recent
+        messages = copy.deepcopy(messages)
 
         if len(messages) <= keep_recent + 1:
-            return messages
+            return self._tool_result_budget(messages)
+
+        cut = self._recent_start(messages, keep_recent)
+        if cut == 1:
+            return self._tool_result_budget(messages)
 
         system_msg = messages[0]
-        old_messages = messages[1:-keep_recent]
-        recent = messages[-keep_recent:]
+        old_messages = messages[1:cut]
+        recent = messages[cut:]
 
         # 用 LLM 生成历史摘要
         summary = self._llm_summarize(old_messages, llm)
@@ -185,7 +182,7 @@ class ContextCompactor:
             "content": f"[Conversation history summary]: {summary}",
         }
 
-        return [system_msg, summary_msg] + recent
+        return self._tool_result_budget([system_msg, summary_msg] + recent)
 
     def _llm_summarize(self, old_messages: List[Dict], llm) -> str:
         """

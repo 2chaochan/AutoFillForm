@@ -8,6 +8,12 @@
 
 `ToolManager` 管理 JSON Schema、工具名与处理器的映射，将参数错误与执行异常转换成模型可读的字符串。它负责工具分发；导入算法、元数据、技能、模型协议分别由独立模块实现。
 
+## 上下文压缩边界
+
+常规和应急压缩均按完整工具调用组裁剪：assistant 的 `tool_calls` 与紧邻的全部工具结果不可拆开。消息数量是软阈值，超大调用组会整体保留；没有可移除的完整前缀时不额外调用摘要模型。输入历史必须本身符合调用与结果配对协议。
+
+两条路径都返回独立消息副本，避免改变原始会话记录。每条工具结果的 `content` 受 `compact_max_tool_result_chars` 限制，包含截断提示；极小预算下提示也会缩短。此预算按字符计算，不代表整个请求的 token 上限。
+
 ## 数据执行边界
 
 导入路径是 `ExcelImporter → MetadataManager / SQLite`，需要创建业务表并写数据。查询和两类导出通过 `database.connect_readonly` 打开现有数据库：URI `mode=ro`、`query_only` 和 authorizer 共同限制写入、ATTACH、PRAGMA 及扩展加载。SQL 关键词检查用于提前反馈，不作为最终权限边界。
