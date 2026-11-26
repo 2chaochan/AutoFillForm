@@ -8,6 +8,7 @@ from .config import SUBAGENT_MAX_ITERATIONS
 from .database import connect_readonly
 from .excel_importer import ExcelImporter
 from .metadata import MetadataManager
+from .tool_arguments import ToolArgumentsError, validate_tool_arguments
 
 # ===== 工具 JSON Schema 定义 =====
 # 遵循 OpenAI Function Calling 格式
@@ -21,6 +22,7 @@ TOOL_SCHEMAS: List[Dict] = [
             "description": "将Excel文件导入数据库。支持多Sheet工作簿，自动处理合并单元格和表头识别。返回导入的表名和字段信息。",
             "parameters": {
                 "type": "object",
+                "additionalProperties": False,
                 "properties": {
                     "file_path": {
                         "type": "string",
@@ -38,6 +40,7 @@ TOOL_SCHEMAS: List[Dict] = [
             "description": "列出数据库中所有表的名称、字段和数据行数。用于了解数据库中有哪些数据表可供查询。",
             "parameters": {
                 "type": "object",
+                "additionalProperties": False,
                 "properties": {},
                 "required": [],
             },
@@ -50,6 +53,7 @@ TOOL_SCHEMAS: List[Dict] = [
             "description": "执行SQL SELECT查询并返回结果。仅允许SELECT语句，不能修改数据。结果最多显示50行，如需全部数据请使用export_result导出。",
             "parameters": {
                 "type": "object",
+                "additionalProperties": False,
                 "properties": {
                     "sql": {
                         "type": "string",
@@ -67,6 +71,7 @@ TOOL_SCHEMAS: List[Dict] = [
             "description": "将SQL查询结果导出为CSV文件。会执行指定的SQL查询并将全部结果保存到文件。",
             "parameters": {
                 "type": "object",
+                "additionalProperties": False,
                 "properties": {
                     "sql": {
                         "type": "string",
@@ -88,12 +93,14 @@ TOOL_SCHEMAS: List[Dict] = [
             "description": "将多个表的查询结果合并导出为一个CSV文件，每行自动添加竞赛名称列。输出字段顺序固定，保证与用户需求一致。当用户选择合并导出时使用此工具。",
             "parameters": {
                 "type": "object",
+                "additionalProperties": False,
                 "properties": {
                     "tables_queries": {
                         "type": "array",
                         "description": "每个表的查询配置列表",
                         "items": {
                             "type": "object",
+                            "additionalProperties": False,
                             "properties": {
                                 "table_name": {
                                     "type": "string",
@@ -104,6 +111,7 @@ TOOL_SCHEMAS: List[Dict] = [
                                     "description": "该表的SELECT查询语句。必须用AS别名将字段名统一为output_fields中的名称。表里有该字段但名字不同的，用AS重命名（如`项目名称` AS `项目`）。表里没有该字段的，用NULL AS占位（如NULL AS `项目`）。",
                                 },
                             },
+                            "required": ["table_name", "sql"],
                         },
                     },
                     "output_fields": {
@@ -127,6 +135,7 @@ TOOL_SCHEMAS: List[Dict] = [
             "description": "向用户提问以获取必要的信息或确认。当用户的请求不够明确、需要补充信息时使用。",
             "parameters": {
                 "type": "object",
+                "additionalProperties": False,
                 "properties": {
                     "question": {
                         "type": "string",
@@ -151,12 +160,14 @@ TOOL_SCHEMAS: List[Dict] = [
             ),
             "parameters": {
                 "type": "object",
+                "additionalProperties": False,
                 "properties": {
                     "todos": {
                         "type": "array",
                         "description": "任务清单列表，包含所有步骤及其当前状态",
                         "items": {
                             "type": "object",
+                            "additionalProperties": False,
                             "properties": {
                                 "content": {
                                     "type": "string",
@@ -188,6 +199,7 @@ TOOL_SCHEMAS: List[Dict] = [
             ),
             "parameters": {
                 "type": "object",
+                "additionalProperties": False,
                 "properties": {
                     "skill_name": {
                         "type": "string",
@@ -212,6 +224,7 @@ TOOL_SCHEMAS: List[Dict] = [
             ),
             "parameters": {
                 "type": "object",
+                "additionalProperties": False,
                 "properties": {
                     "description": {
                         "type": "string",
@@ -321,7 +334,10 @@ class ToolManager:
             return f"错误: 未知工具 '{name}'，可用工具: {list(self._handlers.keys())}"
 
         try:
+            validate_tool_arguments(name, arguments, self.schemas)
             return handler(**arguments)
+        except ToolArgumentsError as e:
+            return str(e)
         except TypeError as e:
             return f"错误: 工具参数不匹配 - {e}"
         except Exception as e:

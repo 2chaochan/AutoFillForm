@@ -1,11 +1,11 @@
 """子 Agent：独立上下文、受限工具、共享交互权限检查与迭代上限。"""
 
-import json
 from types import SimpleNamespace
 from typing import Dict, List
 
 from .context_compact import ContextCompactor
 from .hooks import permission_hook
+from .tool_arguments import ToolArgumentsError, parse_tool_arguments
 
 # 子Agent的专用系统提示词（比主Agent简单，聚焦于具体任务）
 SUBAGENT_SYSTEM_PROMPT = """你是一个专门处理子任务的助手。主Agent分配给你一个具体的任务，你需要独立完成它。
@@ -145,9 +145,18 @@ class Subagent:
                 args_str = tc["function"]["arguments"]
 
                 try:
-                    arguments = json.loads(args_str)
-                except json.JSONDecodeError:
-                    arguments = {}
+                    arguments = parse_tool_arguments(name, args_str, self.tools.schemas)
+                except ToolArgumentsError as exc:
+                    result = str(exc)
+                    print(f"[Subagent] 工具参数错误: {result}")
+                    messages.append(
+                        {
+                            "role": "tool",
+                            "tool_call_id": tc["id"],
+                            "content": result,
+                        }
+                    )
+                    continue
 
                 blocked = permission_hook(SimpleNamespace(name=name, input=arguments))
                 if blocked is not None:

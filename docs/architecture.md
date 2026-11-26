@@ -2,11 +2,15 @@
 
 ## 请求链路
 
-`CLI → FillAgent → LLMClient → tool_calls → Hook 权限检查 → ToolManager → 工具结果 → LLM`。
+`CLI → FillAgent → LLMClient → tool_calls → 参数结构校验 → Hook 权限检查 → ToolManager → 工具结果 → LLM`。
 
 `FillAgent` 持有本轮会话的 messages、任务提醒计数、上下文压缩器和 HookRegistry。每个实例独立注册 Hook，Stop 回调通过闭包访问所属实例，避免跨实例串用状态。
 
 `ToolManager` 管理 JSON Schema、工具名与处理器的映射，将参数错误与执行异常转换成模型可读的字符串。它负责工具分发；导入算法、元数据、技能、模型协议分别由独立模块实现。
+
+主 Agent 与子 Agent 共用 `tool_arguments.py`：先要求模型参数为 JSON 对象，再按当前可用工具的 Schema 校验字段类型、必填项、数组元素、枚举及额外字段。失败时返回对应调用的工具错误消息，不进入权限检查，模型可以修正后重试。JSON 解析失败不会用空对象代替。ToolManager 的直接调用也执行相同结构校验，避免错误参数修改任务清单等状态。
+
+校验器仅实现现有工具使用的 Schema 子集；新增其他 Schema 类型或约束时需要扩展校验能力。参数结构通过不代表 SQL 或文件操作获准，权限仍由后续检查决定。
 
 ## 上下文压缩边界
 

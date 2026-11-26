@@ -12,6 +12,7 @@ from .hooks import HookRegistry, context_inject_hook, large_output_hook, log_hoo
 from .llm_client import LLMClient
 from .memory import MemoryManager
 from .skill_loader import SkillLoader
+from .tool_arguments import ToolArgumentsError, parse_tool_arguments
 from .tools import ToolManager
 
 
@@ -366,12 +367,20 @@ class FillAgent:
                 name = tc["function"]["name"]
                 args_str = tc["function"]["arguments"]
 
-                # 解析参数（LLM 返回的 arguments 是 JSON 字符串）
+                # 参数必须先通过结构校验，才允许进入权限检查或执行工具。
                 try:
-                    arguments = json.loads(args_str)
-                except json.JSONDecodeError:
-                    print(f"\n[工具调用] {name}（参数解析失败: {args_str}）")
-                    arguments = {}
+                    arguments = parse_tool_arguments(name, args_str, self.tools.schemas)
+                except ToolArgumentsError as exc:
+                    result = str(exc)
+                    print(f"[工具参数错误] {result}")
+                    self.messages.append(
+                        {
+                            "role": "tool",
+                            "tool_call_id": tc["id"],
+                            "content": result,
+                        }
+                    )
+                    continue
 
                 # 打印工具调用信息
                 args_display = json.dumps(arguments, ensure_ascii=False)

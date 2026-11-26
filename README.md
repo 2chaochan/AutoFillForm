@@ -80,6 +80,7 @@ fill_agent/
   security.py          # SQL 提前检查
   database.py          # SQLite 只读执行约束
   tools.py             # 工具 Schema、注册和分发
+  tool_arguments.py    # 主/子 Agent 共用的参数解析与结构校验
   subagent.py          # 子任务循环与受限工具
   llm_client.py        # OpenAI 兼容客户端
   context_compact.py   # 上下文压缩
