@@ -35,6 +35,7 @@ class Settings:
 
     compact_tool_schemas: bool = True
     pace_requests: bool = True
+    max_export_repairs: int = 2
 
     @classmethod
     def from_env(cls):
@@ -74,6 +75,8 @@ class Settings:
         ):
             if getattr(self, name) < 1:
                 raise ValueError(f"FILL_AGENT_{name.upper()} 必须大于 0")
+        if self.max_export_repairs < 0:
+            raise ValueError("FILL_AGENT_MAX_EXPORT_REPAIRS 不能为负")
         if self.compact_max_messages < 4:
             raise ValueError("FILL_AGENT_COMPACT_MAX_MESSAGES 必须至少为 4")
         if not Path(self.skills_dir).is_dir():

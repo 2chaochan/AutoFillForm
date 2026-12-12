@@ -1,7 +1,7 @@
 """工具注册、JSON Schema 和执行分发；数据操作交给导入器与只读连接。"""
 
-import csv
 import sqlite3
+from pathlib import Path
 from typing import Dict, List
 
 from .config import SUBAGENT_MAX_ITERATIONS
@@ -9,6 +9,7 @@ from .database import connect_readonly
 from .excel_importer import ExcelImporter
 from .metadata import MetadataManager
 from .tool_arguments import ToolArgumentsError, validate_tool_arguments
+from .verification import Delivery, InvalidExport
 
 # ===== 工具 JSON Schema 定义 =====
 # 遵循 OpenAI Function Calling 格式
@@ -277,6 +278,7 @@ class ToolManager:
             skill_loader: SkillLoader 实例（load_skill 工具加载技能时需要，Phase 2 新增）
             restricted:  是否为受限模式（子Agent用，过滤掉 task/load_skill/todo_write，Phase 2 新增）
         """
+        self.delivery = Delivery()
         self.db_path = db_path
         self.subagent_max_iterations = subagent_max_iterations
         self.llm_client = llm_client
@@ -335,6 +337,16 @@ class ToolManager:
 
         try:
             validate_tool_arguments(name, arguments, self.schemas)
+            if self.delivery.stopped:
+                return "任务已停止，需用户确认。"
+            if name in ("export_result", "export_merged"):
+                try:
+                    return handler(**arguments)
+                except (sqlite3.Error, OSError) as exc:
+                    return self.delivery.reject(
+                        Path(arguments["file_path"]).absolute(),
+                        InvalidExport("EXPORT_QUERY", "检查表名、字段和查询。", reason=str(exc)),
+                    )
             return handler(**arguments)
         except ToolArgumentsError as e:
             return str(e)
@@ -444,19 +456,12 @@ class ToolManager:
             columns = [desc[0] for desc in cursor.description]
             # 一次性拿到所有数据值，rows是一个元组列表，每个元组对应一行数据，元组里的每一项对应一列的值，没有列名
             rows = cursor.fetchall()
-        except sqlite3.Error as e:
-            return f"SQL执行错误: {e}"
         finally:
             conn.close()
 
-        try:
-            with open(file_path, "w", newline="", encoding="utf-8-sig") as f:
-                writer = csv.writer(f)
-                writer.writerow(columns)
-                writer.writerows(rows)
-        except IOError as e:
-            return f"文件写入失败: {e}"
-
+        error = self.delivery.publish(file_path, columns, rows)
+        if error:
+            return error
         return f"已导出 {len(rows)} 行数据到 {file_path}"
 
     def _tool_ask_user(self, question: str) -> str:
@@ -491,6 +496,7 @@ class ToolManager:
             成功时返回 "已合并导出 N 行数据到 {file_path}"（字符串），N为所有表合计的行数
             失败时返回错误信息字符串，如 "表 {table_name} 查询失败: {错误详情}"
         """
+        sources = []
         all_rows = []
         for item in tables_queries:
             table_name = item["table_name"]
@@ -503,11 +509,9 @@ class ToolManager:
                 columns = [desc[0] for desc in cursor.description]
 
                 rows = cursor.fetchall()
-            except sqlite3.Error as e:
-                conn.close()
-                return f"表 {table_name} 查询失败: {e}"
             finally:
                 conn.close()
+            sources.append(columns)
 
             # 构建列名到索引的映射（此时列名是AS别名后的统一名称）
             col_index = {col: i for i, col in enumerate(columns)}
@@ -527,14 +531,9 @@ class ToolManager:
 
         # 写入CSV
         header = ["竞赛名称"] + output_fields
-        try:
-            with open(file_path, "w", newline="", encoding="utf-8-sig") as f:
-                writer = csv.writer(f)
-                writer.writerow(header)
-                writer.writerows(all_rows)
-        except IOError as e:
-            return f"文件写入失败: {e}"
-
+        error = self.delivery.publish(file_path, header, all_rows, sources)
+        if error:
+            return error
         return f"已合并导出 {len(all_rows)} 行数据到 {file_path}"
 
     def _tool_todo_write(self, todos: List[Dict]) -> str:
@@ -665,6 +664,7 @@ class ToolManager:
             restricted=True,
         )
 
+        restricted_tools.delivery = self.delivery
         # ---- 创建子Agent ----
         # 共享 LLM 客户端（同一个 API 连接，不需要新建）
         # 传入受限工具集

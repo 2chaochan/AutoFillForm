@@ -1,6 +1,7 @@
 """命令行入口。"""
 
 import argparse
+import json
 from pathlib import Path
 
 from dotenv import load_dotenv
@@ -12,9 +13,18 @@ def main(argv=None):
     parser = argparse.ArgumentParser(description="Excel 数据整理与填报 Agent")
     parser.add_argument("--env-file", default=".env", help="配置文件路径（默认当前目录 .env）")
     parser.add_argument("--version", action="version", version="%(prog)s 0.1.0")
+    parser.add_argument("--outputs", type=Path, help="首次任务的 CSV 验收约束 JSON 文件")
     args = parser.parse_args(argv)
     load_dotenv(args.env_file, override=False)
     try:
+        from .verification import Delivery
+
+        outputs = None
+        if args.outputs:
+            outputs = json.loads(args.outputs.read_text(encoding="utf-8-sig"))
+            if not outputs:
+                raise ValueError("输出约束不能为空")
+            Delivery(outputs)
         settings = Settings.from_env()
         settings.validate()
         Path(settings.db_path).expanduser().resolve().parent.mkdir(parents=True, exist_ok=True)
@@ -80,7 +90,8 @@ def main(argv=None):
                 continue
 
             # 运行 Agent Loop
-            agent.run(user_input)
+            current, outputs = outputs, None
+            agent.run(user_input, outputs=current)
             if len(agent.messages) > 2:
                 print("\n[提示] 如需开始新任务，请输入 'reset' 清空对话历史。")
         except EOFError:

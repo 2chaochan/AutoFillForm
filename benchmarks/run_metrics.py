@@ -422,7 +422,7 @@ def check_outputs(case, folder):
     return checks
 
 
-def run_case(case, folder, llm, *, settings=None):
+def run_case(case, folder, llm, *, settings=None, outputs=None):
     folder.mkdir(parents=True, exist_ok=True)
     prompt = "导入这些Excel文件：" + "、".join(case["inputs"]) + "。" + case["request"]
     for output in case["outputs"]:
@@ -480,7 +480,7 @@ def run_case(case, folder, llm, *, settings=None):
                 settings=settings,
                 llm_client=llm,
             )
-            agent.run(prompt)
+            agent.run(prompt, outputs=outputs)
     except Exception as exc:
         exception = type(exc).__name__
     finally:
@@ -496,7 +496,12 @@ def run_case(case, folder, llm, *, settings=None):
     )
     terminated = exception is None and not any(
         marker in logs
-        for marker in ["[API 调用失败]", "[警告] 已达到最大迭代次数", "[警告] LLM 输出达到长度上限"]
+        for marker in [
+            "[交付失败]",
+            "[API 调用失败]",
+            "[警告] 已达到最大迭代次数",
+            "[警告] LLM 输出达到长度上限",
+        ]
     )
     todos_complete = (
         agent is not None
@@ -514,6 +519,7 @@ def run_case(case, folder, llm, *, settings=None):
         "todos_complete": todos_complete,
         "checks": checks,
         "exception": exception,
+        "verification_errors": agent.tools.delivery.errors if agent else [],
         "seconds": round(time.monotonic() - started, 3),
         "tool_calls": len(events),
         "api_requests": len(usages),

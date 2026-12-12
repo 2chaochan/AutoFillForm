@@ -97,7 +97,10 @@ class Subagent:
 
         print(f"\n[Subagent] 开始执行子任务: {task_description[:80]}...")
 
+        delivery = getattr(self.tools, "delivery", None)
         for iteration in range(self.max_iterations):
+            if delivery and delivery.stopped is True:
+                return "交付已停止。"
             # ---- 上下文压缩（与主Agent相同的压缩管道）----
             llm_messages = self.compactor.compact(messages, self.llm)
 
@@ -158,8 +161,17 @@ class Subagent:
                     )
                     continue
 
+                if delivery and delivery.stopped is True:
+                    return "交付已停止。"
                 blocked = permission_hook(SimpleNamespace(name=name, input=arguments))
                 if blocked is not None:
+                    if (
+                        delivery
+                        and name in ("export_result", "export_merged")
+                        and "用户取消" in blocked
+                    ):
+                        delivery.stopped = True
+                        return blocked
                     messages.append({"role": "tool", "tool_call_id": tc["id"], "content": blocked})
                     continue
 

@@ -15,6 +15,7 @@ from .model_view import compact_schemas
 from .skill_loader import SkillLoader
 from .tool_arguments import ToolArgumentsError, parse_tool_arguments
 from .tools import ToolManager
+from .verification import Delivery
 
 
 class FillAgent:
@@ -69,6 +70,7 @@ class FillAgent:
             if settings.compact_tool_schemas
             else self.tools.schemas
         )
+        self._max_export_repairs = settings.max_export_repairs
         self._pace_requests = settings.pace_requests
         self._last_request = None
         self.max_iterations = max_iterations
@@ -223,7 +225,7 @@ class FillAgent:
             self._last_request = time.monotonic()
         return self.llm.chat(messages, self._model_tools, tool_choice)
 
-    def run(self, user_input: str):
+    def run(self, user_input: str, *, outputs=None):
         """
         处理一次用户输入，运行 Agent Loop 直到 LLM 停止调用工具。
 
@@ -262,6 +264,11 @@ class FillAgent:
         # 不自动清空，保留对话历史，让ask_user等工具的上下文不丢失
         # 用户开始新任务时手动输入 reset 清空
         self._stop_nudge_count = 0
+        delivery = Delivery(outputs, self._max_export_repairs)
+        self.tools.delivery = delivery
+        self._force_tool_call = False
+        if outputs:
+            user_input += "\n导出约束：" + json.dumps(outputs, ensure_ascii=False)
         self.messages.append({"role": "user", "content": user_input})
 
         # ---- 步骤 2：UserPromptSubmit 钩子 (s04) ----
@@ -330,15 +337,15 @@ class FillAgent:
                 print("建议：简化问题、或减少对话历史后重试。")
                 return
 
-            # ---- 打印 LLM 的思考过程 ----
-            if content:
-                print(f"\n[Agent] {content}")
-
             # ---- 步骤 3d：如果没有工具调用 ----
             # 通过 trigger_hooks 调用 Stop 钩子（nudge 再决定是否提醒）
             if not tool_calls:
                 # 触发 Stop 钩子，传入 self.messages（与 s05 第 528 行 self.hooks.trigger("Stop", messages) 一致）
-                force = self.hooks.trigger("Stop", self.messages)
+                force = delivery.before_stop()
+                if delivery.stopped:
+                    print("[交付失败] 仍有未验证的文件，请人工检查。")
+                    return
+                force = force or self.hooks.trigger("Stop", self.messages)
                 if force:
                     # nudge 返回提醒，注入到 messages，继续循环
                     self.messages.append(
@@ -349,7 +356,9 @@ class FillAgent:
                     )
                     self.messages.append({"role": "user", "content": force})
                     continue
-                # nudge 返回 None（提醒次数用完），正常退出
+                # 只展示通过交付检查的最终答复。
+                if content:
+                    print(f"\n[Agent] {content}")
                 self.messages.append(
                     {
                         "role": "assistant",
@@ -381,6 +390,11 @@ class FillAgent:
 
             # ---- 逐个执行工具调用 ----
             for tc in tool_calls:
+                if delivery.stopped:
+                    self.messages.append(
+                        {"role": "tool", "tool_call_id": tc["id"], "content": "交付已停止。"}
+                    )
+                    continue
                 name = tc["function"]["name"]
                 args_str = tc["function"]["arguments"]
 
@@ -413,6 +427,8 @@ class FillAgent:
                 blocked = self.hooks.trigger("PreToolUse", block)
                 if blocked is not None:
                     # 钩子拦截了工具执行，blocked 字符串作为工具结果返回给 LLM
+                    if name in ("export_result", "export_merged") and "用户取消" in blocked:
+                        delivery.stopped = True
                     result = blocked
                     print(f"[工具拦截] {result}")
                 else:
@@ -447,9 +463,16 @@ class FillAgent:
                     }
                 )
 
+            if delivery.stopped:
+                print("[交付失败] 用户取消或修复预算耗尽，请人工检查。")
+                return
+
         # ---- 达到最大迭代次数 ----
         print(f"\n[警告] 已达到最大迭代次数 ({self.max_iterations})，Agent 停止运行。")
 
+        if delivery.pending:
+            print("[交付失败] 仍有未验证的文件。")
+            return
         # 对话虽然未正常完成，但可能包含有用的信息
         self._extract_memories()
 

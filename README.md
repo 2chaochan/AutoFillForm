@@ -100,6 +100,10 @@ docs/                 # 架构和开发说明
 
 内部模块使用 `fill_agent.*` 导入，旧的 `from agent import FillAgent` 需改成 `from fill_agent.agent import FillAgent`。`main.py` 兼容的是启动命令。
 
+## CSV 交付验证
+
+单表和合并导出默认在替换目标文件前检查列名、行宽与记录数。使用 `python -m fill_agent --outputs outputs.json` 可为首个任务指定文件、字段顺序和可选行数。验证失败会反馈给模型，默认允许两次修复。参见[验收约束示例、修复流程与三组实测](docs/metrics/2026-12-13-verification.md)。
+
 ## 开发检查
 
 ```powershell

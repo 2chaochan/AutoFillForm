@@ -91,7 +91,8 @@ def test_subagent_query_and_shared_export_permission(tmp_path, monkeypatch):
         {"content": "完成", "tool_calls": []},
     ]
     monkeypatch.setattr("builtins.input", lambda _: "n")
-    assert Subagent(llm, tools, max_iterations=2).run("查询") == "完成"
+    assert Subagent(llm, tools, max_iterations=2).run("查询") == "用户取消了导出操作。"
+    assert llm.chat.call_count == 1
     tools.execute.assert_called_once_with("execute_sql", {"sql": "SELECT 1"})
 
 
