@@ -33,13 +33,21 @@ class Settings:
     memory_max_count: int = MEMORY_MAX_COUNT
     subagent_max_iterations: int = SUBAGENT_MAX_ITERATIONS
 
+    compact_tool_schemas: bool = True
+    pace_requests: bool = True
+
     @classmethod
     def from_env(cls):
         values = {}
         for name, info in cls.__dataclass_fields__.items():
             value = os.environ.get("FILL_AGENT_" + name.upper())
             if value is not None:
-                if isinstance(info.default, int):
+                if isinstance(info.default, bool):
+                    raw = value.strip().lower()
+                    if raw not in {"true", "false", "1", "0"}:
+                        raise ValueError(f"FILL_AGENT_{name.upper()} 需要 true/false 或 1/0")
+                    value = raw in {"true", "1"}
+                elif isinstance(info.default, int):
                     try:
                         value = int(value)
                     except ValueError as exc:

@@ -1,0 +1,596 @@
+{
+  "run": "20261126-231716",
+  "source_commit": "94c5252350988f410e6f9c141decd264d6b58b94",
+  "model": "deepseek-flash",
+  "mode": "disabled (evaluation transport override)",
+  "tasks": 20,
+  "strict_successes": 17,
+  "artifact_successes": 17,
+  "task_success_percent": 85.0,
+  "input_tokens": 451159,
+  "output_tokens": 19157,
+  "task_seconds": 310.155,
+  "token_replay_pairs": [
+    {
+      "tasks_accumulated": 4,
+      "raw_messages": 51,
+      "compressed_messages": 51,
+      "baseline_input_tokens": 4395,
+      "compressed_input_tokens": 4395,
+      "reduction_percent": 0.0
+    },
+    {
+      "tasks_accumulated": 8,
+      "raw_messages": 101,
+      "compressed_messages": 61,
+      "baseline_input_tokens": 7957,
+      "compressed_input_tokens": 5014,
+      "reduction_percent": 36.986301369863014
+    },
+    {
+      "tasks_accumulated": 12,
+      "raw_messages": 154,
+      "compressed_messages": 61,
+      "baseline_input_tokens": 12281,
+      "compressed_input_tokens": 5588,
+      "reduction_percent": 54.49881931438808
+    },
+    {
+      "tasks_accumulated": 16,
+      "raw_messages": 218,
+      "compressed_messages": 60,
+      "baseline_input_tokens": 17798,
+      "compressed_input_tokens": 5811,
+      "reduction_percent": 67.35026407461513
+    },
+    {
+      "tasks_accumulated": 20,
+      "raw_messages": 301,
+      "compressed_messages": 60,
+      "baseline_input_tokens": 25508,
+      "compressed_input_tokens": 6459,
+      "reduction_percent": 74.67853222518426
+    }
+  ],
+  "mean_input_token_reduction_percent": 46.70278339681009,
+  "weighted_input_token_reduction_percent": 59.86546755177439,
+  "benchmark_script_sha256": "6e79041c61882252eef8aab9497bc4c899ce6a016ac5f95d5ae5b81330128a62",
+  "python": "3.11.7",
+  "dependency_versions": {
+    "openai": "2.54.0",
+    "openpyxl": "3.1.5",
+    "pytest": "9.2.0"
+  },
+  "pytest_passed": 165,
+  "pytest_failures_or_errors": 0,
+  "github_ci": {
+    "url": "https://github.com/2chaochan/AutoFillForm/actions/runs/45842316373",
+    "status": "completed",
+    "conclusion": "success",
+    "jobs": [
+      {
+        "name": "check (windows-latest, 3.10)",
+        "conclusion": "success"
+      },
+      {
+        "name": "check (windows-latest, 3.12)",
+        "conclusion": "success"
+      },
+      {
+        "name": "check (ubuntu-latest, 3.10)",
+        "conclusion": "success"
+      },
+      {
+        "name": "check (ubuntu-latest, 3.12)",
+        "conclusion": "success"
+      }
+    ]
+  },
+  "cases": [
+    {
+      "id": "T01",
+      "title": "单条件筛选",
+      "success": true,
+      "artifact_correct": true,
+      "tool_chain_ok": true,
+      "normal_termination": true,
+      "todos_complete": true,
+      "checks": [
+        {
+          "file": "result.csv",
+          "passed": true,
+          "actual_rows": 10,
+          "expected_rows": 10
+        }
+      ],
+      "exception": null,
+      "seconds": 15.563,
+      "tool_calls": 5,
+      "api_requests": 7,
+      "input_tokens": 17132,
+      "output_tokens": 692,
+      "api_errors": []
+    },
+    {
+      "id": "T02",
+      "title": "年级筛选",
+      "success": true,
+      "artifact_correct": true,
+      "tool_chain_ok": true,
+      "normal_termination": true,
+      "todos_complete": true,
+      "checks": [
+        {
+          "file": "result.csv",
+          "passed": true,
+          "actual_rows": 9,
+          "expected_rows": 9
+        }
+      ],
+      "exception": null,
+      "seconds": 14.11,
+      "tool_calls": 5,
+      "api_requests": 7,
+      "input_tokens": 17280,
+      "output_tokens": 826,
+      "api_errors": []
+    },
+    {
+      "id": "T03",
+      "title": "多条件筛选",
+      "success": true,
+      "artifact_correct": true,
+      "tool_chain_ok": true,
+      "normal_termination": true,
+      "todos_complete": true,
+      "checks": [
+        {
+          "file": "result.csv",
+          "passed": true,
+          "actual_rows": 3,
+          "expected_rows": 3
+        }
+      ],
+      "exception": null,
+      "seconds": 12.546,
+      "tool_calls": 5,
+      "api_requests": 7,
+      "input_tokens": 17181,
+      "output_tokens": 763,
+      "api_errors": []
+    },
+    {
+      "id": "T04",
+      "title": "分组计数",
+      "success": true,
+      "artifact_correct": true,
+      "tool_chain_ok": true,
+      "normal_termination": true,
+      "todos_complete": true,
+      "checks": [
+        {
+          "file": "result.csv",
+          "passed": true,
+          "actual_rows": 3,
+          "expected_rows": 3
+        }
+      ],
+      "exception": null,
+      "seconds": 13.063,
+      "tool_calls": 5,
+      "api_requests": 7,
+      "input_tokens": 17222,
+      "output_tokens": 797,
+      "api_errors": []
+    },
+    {
+      "id": "T05",
+      "title": "分组均值",
+      "success": true,
+      "artifact_correct": true,
+      "tool_chain_ok": true,
+      "normal_termination": true,
+      "todos_complete": true,
+      "checks": [
+        {
+          "file": "result.csv",
+          "passed": true,
+          "actual_rows": 3,
+          "expected_rows": 3
+        }
+      ],
+      "exception": null,
+      "seconds": 13.468,
+      "tool_calls": 5,
+      "api_requests": 7,
+      "input_tokens": 17124,
+      "output_tokens": 717,
+      "api_errors": []
+    },
+    {
+      "id": "T06",
+      "title": "Top5",
+      "success": true,
+      "artifact_correct": true,
+      "tool_chain_ok": true,
+      "normal_termination": true,
+      "todos_complete": true,
+      "checks": [
+        {
+          "file": "result.csv",
+          "passed": true,
+          "actual_rows": 5,
+          "expected_rows": 5
+        }
+      ],
+      "exception": null,
+      "seconds": 12.219,
+      "tool_calls": 5,
+      "api_requests": 7,
+      "input_tokens": 17265,
+      "output_tokens": 679,
+      "api_errors": []
+    },
+    {
+      "id": "T07",
+      "title": "数值条件",
+      "success": true,
+      "artifact_correct": true,
+      "tool_chain_ok": true,
+      "normal_termination": true,
+      "todos_complete": true,
+      "checks": [
+        {
+          "file": "result.csv",
+          "passed": true,
+          "actual_rows": 8,
+          "expected_rows": 8
+        }
+      ],
+      "exception": null,
+      "seconds": 12.844,
+      "tool_calls": 5,
+      "api_requests": 7,
+      "input_tokens": 17183,
+      "output_tokens": 640,
+      "api_errors": []
+    },
+    {
+      "id": "T08",
+      "title": "空结果导出",
+      "success": true,
+      "artifact_correct": true,
+      "tool_chain_ok": true,
+      "normal_termination": true,
+      "todos_complete": true,
+      "checks": [
+        {
+          "file": "result.csv",
+          "passed": true,
+          "actual_rows": 0,
+          "expected_rows": 0
+        }
+      ],
+      "exception": null,
+      "seconds": 13.39,
+      "tool_calls": 6,
+      "api_requests": 8,
+      "input_tokens": 20265,
+      "output_tokens": 876,
+      "api_errors": []
+    },
+    {
+      "id": "T09",
+      "title": "年级计数",
+      "success": true,
+      "artifact_correct": true,
+      "tool_chain_ok": true,
+      "normal_termination": true,
+      "todos_complete": true,
+      "checks": [
+        {
+          "file": "result.csv",
+          "passed": true,
+          "actual_rows": 3,
+          "expected_rows": 3
+        }
+      ],
+      "exception": null,
+      "seconds": 13.641,
+      "tool_calls": 6,
+      "api_requests": 7,
+      "input_tokens": 17634,
+      "output_tokens": 757,
+      "api_errors": []
+    },
+    {
+      "id": "T10",
+      "title": "分组最大值",
+      "success": true,
+      "artifact_correct": true,
+      "tool_chain_ok": true,
+      "normal_termination": true,
+      "todos_complete": true,
+      "checks": [
+        {
+          "file": "result.csv",
+          "passed": true,
+          "actual_rows": 3,
+          "expected_rows": 3
+        }
+      ],
+      "exception": null,
+      "seconds": 14.156,
+      "tool_calls": 6,
+      "api_requests": 8,
+      "input_tokens": 20161,
+      "output_tokens": 580,
+      "api_errors": []
+    },
+    {
+      "id": "T11",
+      "title": "获奖等级筛选",
+      "success": true,
+      "artifact_correct": true,
+      "tool_chain_ok": true,
+      "normal_termination": true,
+      "todos_complete": true,
+      "checks": [
+        {
+          "file": "result.csv",
+          "passed": true,
+          "actual_rows": 5,
+          "expected_rows": 5
+        }
+      ],
+      "exception": null,
+      "seconds": 11.547,
+      "tool_calls": 5,
+      "api_requests": 6,
+      "input_tokens": 14953,
+      "output_tokens": 700,
+      "api_errors": []
+    },
+    {
+      "id": "T12",
+      "title": "跨文件关联",
+      "success": false,
+      "artifact_correct": false,
+      "tool_chain_ok": true,
+      "normal_termination": true,
+      "todos_complete": true,
+      "checks": [
+        {
+          "file": "result.csv",
+          "passed": false,
+          "actual_rows": 30,
+          "expected_rows": 15
+        }
+      ],
+      "exception": null,
+      "seconds": 13.89,
+      "tool_calls": 8,
+      "api_requests": 7,
+      "input_tokens": 19551,
+      "output_tokens": 1218,
+      "api_errors": []
+    },
+    {
+      "id": "T13",
+      "title": "关联后分组",
+      "success": true,
+      "artifact_correct": true,
+      "tool_chain_ok": true,
+      "normal_termination": true,
+      "todos_complete": true,
+      "checks": [
+        {
+          "file": "result.csv",
+          "passed": true,
+          "actual_rows": 3,
+          "expected_rows": 3
+        }
+      ],
+      "exception": null,
+      "seconds": 19.344,
+      "tool_calls": 8,
+      "api_requests": 10,
+      "input_tokens": 28224,
+      "output_tokens": 1175,
+      "api_errors": []
+    },
+    {
+      "id": "T14",
+      "title": "反向关联",
+      "success": true,
+      "artifact_correct": true,
+      "tool_chain_ok": true,
+      "normal_termination": true,
+      "todos_complete": true,
+      "checks": [
+        {
+          "file": "result.csv",
+          "passed": true,
+          "actual_rows": 10,
+          "expected_rows": 10
+        }
+      ],
+      "exception": null,
+      "seconds": 13.062,
+      "tool_calls": 7,
+      "api_requests": 7,
+      "input_tokens": 18893,
+      "output_tokens": 996,
+      "api_errors": []
+    },
+    {
+      "id": "T15",
+      "title": "关联后筛选",
+      "success": true,
+      "artifact_correct": true,
+      "tool_chain_ok": true,
+      "normal_termination": true,
+      "todos_complete": true,
+      "checks": [
+        {
+          "file": "result.csv",
+          "passed": true,
+          "actual_rows": 5,
+          "expected_rows": 5
+        }
+      ],
+      "exception": null,
+      "seconds": 15.594,
+      "tool_calls": 7,
+      "api_requests": 9,
+      "input_tokens": 24790,
+      "output_tokens": 780,
+      "api_errors": []
+    },
+    {
+      "id": "T16",
+      "title": "合并计数",
+      "success": true,
+      "artifact_correct": true,
+      "tool_chain_ok": true,
+      "normal_termination": true,
+      "todos_complete": true,
+      "checks": [
+        {
+          "file": "result.csv",
+          "passed": true,
+          "actual_rows": 20,
+          "expected_rows": 20
+        }
+      ],
+      "exception": null,
+      "seconds": 18.0,
+      "tool_calls": 7,
+      "api_requests": 9,
+      "input_tokens": 24986,
+      "output_tokens": 1352,
+      "api_errors": []
+    },
+    {
+      "id": "T17",
+      "title": "异构字段映射",
+      "success": true,
+      "artifact_correct": true,
+      "tool_chain_ok": true,
+      "normal_termination": true,
+      "todos_complete": true,
+      "checks": [
+        {
+          "file": "result.csv",
+          "passed": true,
+          "actual_rows": 6,
+          "expected_rows": 6
+        }
+      ],
+      "exception": null,
+      "seconds": 12.422,
+      "tool_calls": 5,
+      "api_requests": 7,
+      "input_tokens": 17453,
+      "output_tokens": 679,
+      "api_errors": []
+    },
+    {
+      "id": "T18",
+      "title": "多表合并导出",
+      "success": false,
+      "artifact_correct": false,
+      "tool_chain_ok": true,
+      "normal_termination": true,
+      "todos_complete": true,
+      "checks": [
+        {
+          "file": "result.csv",
+          "passed": false,
+          "actual_rows": 25,
+          "expected_rows": 25
+        }
+      ],
+      "exception": null,
+      "seconds": 13.515,
+      "tool_calls": 6,
+      "api_requests": 8,
+      "input_tokens": 21592,
+      "output_tokens": 698,
+      "api_errors": []
+    },
+    {
+      "id": "T19",
+      "title": "分别导出",
+      "success": true,
+      "artifact_correct": true,
+      "tool_chain_ok": true,
+      "normal_termination": true,
+      "todos_complete": true,
+      "checks": [
+        {
+          "file": "department_1.csv",
+          "passed": true,
+          "actual_rows": 10,
+          "expected_rows": 10
+        },
+        {
+          "file": "department_2.csv",
+          "passed": true,
+          "actual_rows": 10,
+          "expected_rows": 10
+        }
+      ],
+      "exception": null,
+      "seconds": 21.078,
+      "tool_calls": 9,
+      "api_requests": 11,
+      "input_tokens": 31546,
+      "output_tokens": 1235,
+      "api_errors": []
+    },
+    {
+      "id": "T20",
+      "title": "三源异构合并",
+      "success": false,
+      "artifact_correct": false,
+      "tool_chain_ok": true,
+      "normal_termination": true,
+      "todos_complete": true,
+      "checks": [
+        {
+          "file": "result.csv",
+          "passed": false,
+          "actual_rows": 31,
+          "expected_rows": 31
+        }
+      ],
+      "exception": null,
+      "seconds": 36.703,
+      "tool_calls": 16,
+      "api_requests": 18,
+      "input_tokens": 70724,
+      "output_tokens": 2997,
+      "api_errors": []
+    }
+  ],
+  "tool_call_counts": {
+    "import_excel": 26,
+    "todo_write": 56,
+    "execute_sql": 26,
+    "export_result": 19,
+    "export_merged": 2,
+    "list_tables": 1,
+    "ask_user": 1
+  },
+  "max_observed_tool_result_characters": 253,
+  "scope": {
+    "synthetic_tasks": true,
+    "attempts_per_task": 1,
+    "scripted_human_confirmation": true,
+    "thinking_disabled_in_benchmark_adapter_only": true,
+    "token_metric": "arithmetic mean of five paired API prompt_tokens reductions on concatenated real task traces; not end-to-end cost A/B",
+    "production_source_modified": false,
+    "real_user_data_sent": false
+  }
+}

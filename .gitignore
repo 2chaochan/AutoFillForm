@@ -26,6 +26,9 @@ checkpoint-*/
 .env
 .env.*
 !.env.example
+api-key.txt
+.pytest-results.xml
+benchmarks/results/
 .venv/
 venv/
 .pytest_cache/

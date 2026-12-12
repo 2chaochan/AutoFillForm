@@ -11,6 +11,7 @@ from .context_compact import ContextCompactor
 from .hooks import HookRegistry, context_inject_hook, large_output_hook, log_hook, permission_hook
 from .llm_client import LLMClient
 from .memory import MemoryManager
+from .model_view import compact_schemas
 from .skill_loader import SkillLoader
 from .tool_arguments import ToolArgumentsError, parse_tool_arguments
 from .tools import ToolManager
@@ -63,6 +64,13 @@ class FillAgent:
             skill_loader=self.skill_loader,
         )
 
+        self._model_tools = (
+            compact_schemas(self.tools.schemas)
+            if settings.compact_tool_schemas
+            else self.tools.schemas
+        )
+        self._pace_requests = settings.pace_requests
+        self._last_request = None
         self.max_iterations = max_iterations
 
         # 基础提示词 + 技能目录 + 记忆索引，每次 reset 或记忆更新后重建
@@ -205,6 +213,16 @@ class FillAgent:
         except Exception as e:
             print(f"[Memory] 记忆提取失败: {e}")
 
+    def _chat(self, messages, tool_choice):
+        # 主循环两次请求起点至少间隔 1 秒。模型生成和工具执行时间计入间隔。
+        if self._pace_requests:
+            if self._last_request is not None:
+                remaining = 1.0 - (time.monotonic() - self._last_request)
+                if remaining > 0:
+                    time.sleep(remaining)
+            self._last_request = time.monotonic()
+        return self.llm.chat(messages, self._model_tools, tool_choice)
+
     def run(self, user_input: str):
         """
         处理一次用户输入，运行 Agent Loop 直到 LLM 停止调用工具。
@@ -254,9 +272,8 @@ class FillAgent:
             self.messages.append({"role": "user", "content": prompt_modifier})
 
         for _ in range(self.max_iterations):
-            # ===== 限流保护：每次调 LLM 前等 1 秒，平滑 TPM 消耗 =====
-            # GLM-4.5-Air 有 TPM 限制，连续快速调用会触发 429
-            time.sleep(1)
+            if not self._pace_requests:
+                time.sleep(1)
 
             # ---- 步骤 3a：nag 检查（循环顶部，LLM 调用前，与 s05 第 475 行一致）----
             # 连续 N 轮没更新 todo_write 就注入提醒
@@ -285,7 +302,7 @@ class FillAgent:
             # 如果 nudge 触发了强制模式，用 tool_choice="required" 逼 LLM 输出 tool_call
             tool_choice = "required" if self._force_tool_call else "auto"
             try:
-                response = self.llm.chat(llm_messages, self.tools.schemas, tool_choice)
+                response = self._chat(llm_messages, tool_choice)
             except Exception as e:
                 # ---- Reactive Compact 应急压缩 (s08) ----
                 # API 返回 token 超限时，激进压缩 + LLM 摘要，然后重试
@@ -295,7 +312,7 @@ class FillAgent:
 
                     llm_messages = self.compactor.reactive_compact(self.messages, self.llm)
                     try:
-                        response = self.llm.chat(llm_messages, self.tools.schemas, tool_choice)
+                        response = self._chat(llm_messages, tool_choice)
                     except Exception as e2:
                         print(f"\n[API 调用失败] {e2}")
                         return
