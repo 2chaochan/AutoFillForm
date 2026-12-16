@@ -47,3 +47,7 @@ dist/
 *.csv
 *.xlsx
 *.xls
+
+# Local external benchmark data and reference workbooks
+/benchmarks/datasets/
+/local/

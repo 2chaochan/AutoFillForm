@@ -167,7 +167,7 @@ class Subagent:
                 if blocked is not None:
                     if (
                         delivery
-                        and name in ("export_result", "export_merged")
+                        and name in ("export_result", "export_merged", "write_workbook")
                         and "用户取消" in blocked
                     ):
                         delivery.stopped = True

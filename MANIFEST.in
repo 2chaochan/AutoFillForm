@@ -3,3 +3,4 @@ include main.py
 include requirements.txt
 include CHANGELOG.md
 recursive-include docs *.md
+prune docs/interview

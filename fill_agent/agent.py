@@ -427,7 +427,10 @@ class FillAgent:
                 blocked = self.hooks.trigger("PreToolUse", block)
                 if blocked is not None:
                     # 钩子拦截了工具执行，blocked 字符串作为工具结果返回给 LLM
-                    if name in ("export_result", "export_merged") and "用户取消" in blocked:
+                    if (
+                        name in ("export_result", "export_merged", "write_workbook")
+                        and "用户取消" in blocked
+                    ):
                         delivery.stopped = True
                     result = blocked
                     print(f"[工具拦截] {result}")
@@ -483,6 +486,7 @@ class FillAgent:
         Phase 2 改动：reset 后重建系统提示词，包含最新的技能目录和记忆索引。
         这样 Agent 即使清空了对话历史，仍然记得跨会话记忆中的用户偏好和项目事实。
         """
+        self.tools.reader.snapshots.clear()
         # 重建系统提示词（包含最新的记忆索引）
         self.messages = [{"role": "system", "content": self._build_system_prompt()}]
         # 重置所有计数器

@@ -435,6 +435,8 @@ def run_case(case, folder, llm, *, settings=None, outputs=None):
     allowed_inputs = {Path(path).resolve() for path in case["inputs"]}
 
     def execute(manager, name, arguments):
+        if name == "write_workbook":
+            return "CSV 评测禁止 XLSX 写入"
         if name in {"import_excel", "export_result", "export_merged"}:
             path = Path(arguments.get("file_path", "")).resolve()
             if path not in (allowed_inputs if name == "import_excel" else allowed_outputs):

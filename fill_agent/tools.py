@@ -1,21 +1,38 @@
 """工具注册、JSON Schema 和执行分发；数据操作交给导入器与只读连接。"""
 
 import sqlite3
+from io import BytesIO
 from pathlib import Path
 from typing import Dict, List
 
+from . import workbook_writer
 from .config import SUBAGENT_MAX_ITERATIONS
 from .database import connect_readonly
 from .excel_importer import ExcelImporter
 from .metadata import MetadataManager
 from .tool_arguments import ToolArgumentsError, validate_tool_arguments
 from .verification import Delivery, InvalidExport
+from .workbook_reader import WorkbookReader
 
 # ===== 工具 JSON Schema 定义 =====
 # 遵循 OpenAI Function Calling 格式
 # LLM 根据这些 schema 决定调用哪个工具、传什么参数
 
 TOOL_SCHEMAS: List[Dict] = [
+    workbook_writer.SCHEMA,
+    {
+        "type": "function",
+        "function": {
+            "name": "read_range",
+            "description": "按 import_excel 返回的工作簿 ID 和原始 Sheet 名读取 A1 区域（如 B2:D8，最多200格），保留空位、公式和合并范围。",
+            "parameters": {
+                "type": "object",
+                "additionalProperties": False,
+                "properties": {k: {"type": "string"} for k in ("workbook_id", "sheet", "region")},
+                "required": ["workbook_id", "sheet", "region"],
+            },
+        },
+    },
     {
         "type": "function",
         "function": {
@@ -268,6 +285,7 @@ class ToolManager:
         skill_loader=None,
         restricted: bool = False,
         subagent_max_iterations: int = SUBAGENT_MAX_ITERATIONS,
+        reader=None,
     ):
         """
         初始化工具管理器。
@@ -278,6 +296,7 @@ class ToolManager:
             skill_loader: SkillLoader 实例（load_skill 工具加载技能时需要，Phase 2 新增）
             restricted:  是否为受限模式（子Agent用，过滤掉 task/load_skill/todo_write，Phase 2 新增）
         """
+        self.reader = reader or WorkbookReader()
         self.delivery = Delivery()
         self.db_path = db_path
         self.subagent_max_iterations = subagent_max_iterations
@@ -291,6 +310,10 @@ class ToolManager:
         # 工具名 -> 处理函数的映射，所有工具函数的入参，全部来自大模型 Function‑Calling 的输出，不是我们代码手动填的
         self._handlers = {
             "import_excel": self._tool_import_excel,
+            "read_range": self.reader.read,
+            "write_workbook": lambda **args: workbook_writer.write(
+                self.reader, self.delivery, **args
+            ),
             "list_tables": self._tool_list_tables,
             "execute_sql": self._tool_execute_sql,
             "export_result": self._tool_export_result,
@@ -364,16 +387,25 @@ class ToolManager:
         调用 ExcelImporter 完成实际导入，将结构化结果格式化为LLM 可读的文本。
         """
         importer = ExcelImporter(self.db_path)
-        result = importer.import_excel(file_path)
-
-        if not result["success"]:
-            return f"导入失败: {result.get('error', '未知错误')}"
-
-        lines = [f"导入成功，共创建 {len(result['tables'])} 个表："]
+        data = Path(file_path).read_bytes()
+        result = importer.import_excel(
+            file_path, unique=True, adaptive=True, snapshot=BytesIO(data)
+        )
+        if not result.get("sheets"):
+            return f"导入失败: {result.get('error', '无工作表')}"
+        self.reader.sources.add(Path(file_path).resolve())
+        key = self.reader.register(data)
+        lines = [f"工作簿 {key}，可用 read_range 读取原始区域。SQL 表数量: {len(result['tables'])}"]
         for table in result["tables"]:
             lines.append(f"\n表名: {table['table_name']}")
             lines.append(f"  原始Sheet名: {table['original_sheet_name']}")
             lines.append(f"  字段: {', '.join(table['columns'])}")
+            if not table["header_row"]:
+                lines.append("  坐标模式，col_N 对应第 N 列，含原始首行，跳过空行。")
+            elif table["source_headers"] != table["columns"]:
+                lines.append(
+                    f"  第{table['header_row']}行原始表头（按列）: {table['source_headers']}"
+                )
             lines.append(f"  数据行数: {table['row_count']}")
 
         if result["skipped_sheets"]:
@@ -662,6 +694,7 @@ class ToolManager:
         restricted_tools = ToolManager(
             self.db_path,
             restricted=True,
+            reader=self.reader,
         )
 
         restricted_tools.delivery = self.delivery

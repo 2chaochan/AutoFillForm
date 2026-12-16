@@ -89,7 +89,7 @@ def permission_hook(block) -> Optional[str]:
                     return f"用户不允许对表 {table_name} 使用NULL占位，请调用ask_user询问用户如何处理缺失字段。"
 
     # Gate 2: 导出路径确认 + 覆盖确认
-    if block.name in ("export_result", "export_merged"):
+    if block.name in ("export_result", "export_merged", "write_workbook"):
         file_path = block.input.get("file_path", "")
         print(f"\n[权限确认] 导出路径: {file_path}")
         choice = input("确认导出到此路径？[Y/n] ").strip()

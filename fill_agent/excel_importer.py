@@ -322,7 +322,11 @@ class ExcelImporter:
                     if cell.coordinate in merged_range:
                         top_left_cell = ws[merged_range.coord.split(":")[0]]
 
-                        cell_val = str(top_left_cell.value).strip() if top_left_cell.value else ""
+                        cell_val = (
+                            str(top_left_cell.value).strip()
+                            if top_left_cell.value is not None
+                            else ""
+                        )
                         break
                 row_data.append(cell_val)
             all_data.append(row_data)
@@ -332,7 +336,47 @@ class ExcelImporter:
 
     # 主入口
 
-    def import_excel(self, excel_path: str) -> Dict:
+    def _project(self, data, unique, adaptive):
+        """Keep source positions. Fall back to a coordinate grid for uncertain headers."""
+        idx, headers = self._find_header_row(data, max_header_row=10)
+        if adaptive:
+            first = next((i for i, row in enumerate(data) if any(row)), None)
+            if first is None:
+                return None
+            values = [v for v in data[first] if v]
+            # Never consume a later data record as the header of a sparse sheet.
+            if (
+                first == idx
+                and any(any(row) for row in data[first + 1 :])
+                and all(
+                    not v.startswith("=") and not v.replace(".", "", 1).isnumeric() for v in values
+                )
+            ):
+                headers = data[first]
+            else:
+                idx, headers = -1, [""] * len(data[first])
+            rows = [row for row in data[idx + 1 :] if any(row)]
+        else:
+            if idx < 0 or not headers:
+                return None
+            rows = self._filter_valid_rows(data[idx + 1 :], headers)
+        columns = [self._clean_field_name(h, i + 1) for i, h in enumerate(headers)]
+        if unique:
+            reserved = {c.lower() for c in columns}
+            used = set()
+            for i, base in enumerate(columns):
+                name = base
+                suffix = 2
+                while name.lower() in used:
+                    name = f"{base}_{suffix}"
+                    suffix += 1
+                    if name.lower() in reserved:
+                        name = base
+                used.add(name.lower())
+                columns[i] = name
+        return idx, headers, columns, rows
+
+    def import_excel(self, excel_path: str, *, unique=False, adaptive=False, snapshot=None) -> Dict:
         """
         导入 Excel 文件到数据库。
 
@@ -381,11 +425,12 @@ class ExcelImporter:
 
         # 加载 Excel
         try:
-            wb = load_workbook(excel_path, data_only=False)
+            wb = load_workbook(snapshot if snapshot is not None else excel_path, data_only=False)
         except Exception as e:
             result["error"] = f"加载Excel失败: {e}"
             return result
 
+        result["sheets"] = list(wb.sheetnames)
         seen_table_names = set()
         try:
             # 遍历每个 Sheet
@@ -403,23 +448,14 @@ class ExcelImporter:
                     result["skipped_sheets"].append(f"{sheet_name}（空Sheet）")
                     continue
 
-                # 2. 识别表头
-                header_idx, headers = self._find_header_row(all_data, max_header_row=10)
-
-                if header_idx == -1 or len(headers) == 0:
-                    result["skipped_sheets"].append(f"{sheet_name}（未找到表头）")
+                projection = self._project(all_data, unique, adaptive)
+                if projection is None:
+                    result["skipped_sheets"].append(f"{sheet_name}（未找到表头或空白）")
                     continue
-
-                # 3. 过滤无效数据行
-                data_rows = all_data[header_idx + 1 :]
-                valid_rows = self._filter_valid_rows(data_rows, headers)
-
-                if len(valid_rows) == 0:
+                header_idx, headers, columns, valid_rows = projection
+                if not valid_rows:
                     result["skipped_sheets"].append(f"{sheet_name}（无有效数据）")
                     continue
-
-                # 4. 清洗字段名
-                columns = [self._clean_field_name(h, idx + 1) for idx, h in enumerate(headers)]
 
                 # 5. 生成表名（清洗 Sheet 名，不加 table_type 前缀）
                 table_name = re.sub(r"[^\u4e00-\u9fa5a-zA-Z0-9_]", "_", sheet_name).strip("_")
@@ -446,6 +482,8 @@ class ExcelImporter:
                         "original_sheet_name": sheet_name,
                         "columns": columns,
                         "row_count": inserted,
+                        "header_row": header_idx + 1 or None,
+                        "source_headers": headers,
                     }
                 )
 

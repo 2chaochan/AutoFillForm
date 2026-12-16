@@ -1,4 +1,8 @@
-# Fill Agent
+# AutoFillForm
+
+[评测报告索引](docs/metrics/README.md) · [复现实验](benchmarks/README.md) · [修改日志](CHANGELOG.md)
+
+2026-12-16 的 [SpreadsheetBench Verified 开发基线](docs/metrics/verified/2026-12-16-baseline.md)中，50 题有 40 题生成 XLSX，17 题通过（34%）。8 题中断后重启，按中断计失败时为 30%。
 
 面向 Excel 数据整理的命令行 Agent Harness。模型通过 OpenAI 兼容接口选择工具，Harness 负责执行工具、交互权限确认、上下文压缩、任务清单和跨会话记忆。
 
@@ -58,7 +62,7 @@ FILL_AGENT_MODEL=你的支持工具调用的模型
 
 导入、导出和覆盖文件会请求交互确认。字段不明确时，模型可调用 `ask_user`。查询和导出在 SQLite 执行层强制只读；Excel 导入使用独立写入路径。
 
-Excel 导入以每个 Sheet 为事务单位：替换表、写入数据和更新元数据共同提交，失败则保留旧数据。字段清洗后重名、系统保留表名和同一工作簿中的表名冲突会明确报告；其他 Sheet 可继续导入。
+Excel 导入以每个 Sheet 为事务单位：替换表、写入数据和更新元数据共同提交，失败则保留旧数据。导入工具为重复字段添加唯一后缀，表头不确定时使用位置列名。系统保留表名和同一工作簿中的表名冲突会明确报告；其他 Sheet 可继续导入。
 
 | 命令 | 行为 |
 | --- | --- |
@@ -85,6 +89,9 @@ fill_agent/
   llm_client.py        # OpenAI 兼容客户端
   context_compact.py   # 上下文压缩
   excel_importer.py    # Excel 导入
+  workbook_reader.py   # 工作簿快照与坐标读取
+  workbook_writer.py   # 副本写入和回读验证
+  verification.py      # 交付约束和修复预算
   metadata.py          # 表元数据
   memory.py            # 跨会话记忆
   skill_loader.py      # 技能目录与正文加载
@@ -94,7 +101,10 @@ pyproject.toml         # 包信息、依赖、开发工具配置
 requirements.txt       # 兼容旧安装方式
 .env.example           # 配置模板
 tests/                # 无需密钥的回归测试
-docs/                 # 架构和开发说明
+benchmarks/           # 模型评测、评分及 probes 离线探测
+docs/metrics/          # 报告和脱敏指标，verified/ 存放公开集结果
+docs/learning-notes/   # 模块学习笔记
+local/                 # 本地输出和日志，不进入 Git
 .github/workflows/     # Windows/Linux 自动检查
 ```
 

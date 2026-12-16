@@ -1,5 +1,15 @@
 # 项目指标评测
 
+## SpreadsheetBench Verified
+
+[基线和逐题数据](../docs/metrics/verified/2026-12-16-baseline.md) · [所有报告](../docs/metrics/README.md)
+
+安装可选依赖 `python -m pip install -e ".[dev,benchmark]"`。执行 `python -m benchmarks.verified` 校验数据与比较器，首次运行需下载。执行 `python -m benchmarks.baseline` 会发起付费请求。按基线报告中的命令使用 Windows Excel 评分。
+
+离线探测脚本集中在 probes 目录，原有单项探测命令在 benchmarks 后增加 probes，例如 `python -m benchmarks.probes.import_coverage`。datasets 保存数据集与比较器，results 保存原始预测、数据库及调用记录，两个目录均由 Git 忽略。
+
+## 合成业务任务
+
 运行器使用真实模型 API、合成 Excel 和实际 FillAgent/ToolManager 执行流程，按产物判定结果。凭据文件及原始评测目录均被 Git 忽略。
 
 ## 运行
