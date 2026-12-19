@@ -8,10 +8,11 @@ from typing import Dict, List, Optional
 
 from .config import Settings
 from .context_compact import ContextCompactor
+from .execution_guard import ExecutionGuard
 from .hooks import HookRegistry, context_inject_hook, large_output_hook, log_hook, permission_hook
 from .llm_client import LLMClient
 from .memory import MemoryManager
-from .model_view import compact_schemas
+from .model_view import compact_schemas, scoped_schemas
 from .skill_loader import SkillLoader
 from .tool_arguments import ToolArgumentsError, parse_tool_arguments
 from .tools import ToolManager
@@ -32,6 +33,7 @@ class FillAgent:
         *,
         settings: Optional[Settings] = None,
         llm_client=None,
+        unavailable_tools=(),
     ):
         """
         初始化 Agent。
@@ -65,11 +67,15 @@ class FillAgent:
             skill_loader=self.skill_loader,
         )
 
-        self._model_tools = (
+        self.tools.reader.cache = settings.cache_workbook_reads
+        self._unavailable_tools = frozenset(unavailable_tools)
+        self._base_tools = (
             compact_schemas(self.tools.schemas)
             if settings.compact_tool_schemas
             else self.tools.schemas
         )
+        self._model_tools = self._base_tools
+        self.settings = settings
         self._max_export_repairs = settings.max_export_repairs
         self._pace_requests = settings.pace_requests
         self._last_request = None
@@ -92,6 +98,9 @@ class FillAgent:
         self.compactor = ContextCompactor(
             max_messages=settings.compact_max_messages,
             max_tool_result_chars=settings.compact_max_tool_result_chars,
+            read_history_chars=settings.read_history_chars
+            if settings.compact_read_history
+            else None,
         )
 
         # 闭包内的 self 是 FillAgent 实例，可以读写 self._stop_nudge_count
@@ -132,6 +141,8 @@ class FillAgent:
 
             # 没有 todo list 时，检查最近是否有工具调用（任务进行中）
             if not self.tools._todo_list:
+                if self.tools.delivery.contracts and not self.tools.delivery.pending:
+                    return None
                 # 检查最近 10 条消息里有没有 tool result
                 recent_msgs = messages[-10:] if len(messages) > 10 else messages
                 has_tool_result = any(m.get("role") == "tool" for m in recent_msgs)
@@ -264,8 +275,16 @@ class FillAgent:
         # 不自动清空，保留对话历史，让ask_user等工具的上下文不丢失
         # 用户开始新任务时手动输入 reset 清空
         self._stop_nudge_count = 0
+        self.guard = ExecutionGuard(self.settings)
         delivery = Delivery(outputs, self._max_export_repairs)
         self.tools.delivery = delivery
+        self._model_tools = (
+            scoped_schemas(self._base_tools, delivery.contracts, self._unavailable_tools)
+            if self.settings.scope_workbook_tools
+            else self._base_tools
+        )
+        self.compactor.task_index = len(self.messages)
+        self.compactor.summary_tokens = 0
         self._force_tool_call = False
         if outputs:
             user_input += "\n导出约束：" + json.dumps(outputs, ensure_ascii=False)
@@ -278,23 +297,28 @@ class FillAgent:
         if prompt_modifier:
             self.messages.append({"role": "user", "content": prompt_modifier})
 
-        for _ in range(self.max_iterations):
+        for step in range(self.max_iterations):
+            if self.guard.exhausted():
+                print("[任务停止] 执行预算耗尽。")
+                return
+            pending = [str(p) for p in delivery.pending if p.suffix.lower() == ".xlsx"]
+            reminder = self.guard.reminder(self.max_iterations - step, pending)
             if not self._pace_requests:
                 time.sleep(1)
 
             # ---- 步骤 3a：nag 检查（循环顶部，LLM 调用前，与 s05 第 475 行一致）----
             # 连续 N 轮没更新 todo_write 就注入提醒
-            if self.rounds_since_todo >= self._max_rounds_without_todo and self.messages:
-                self.messages.append(
-                    {
-                        "role": "user",
-                        "content": (
-                            "<reminder>你必须调用 todo_write 工具来更新任务清单状态，"
-                            "不要在文本回复中列出任务状态。"
-                            "todo_write 工具的 todos 参数应包含完整的任务列表，"
-                            "每项带 content 和 status 字段。</reminder>"
-                        ),
-                    }
+            if (
+                not reminder
+                and (not delivery.contracts or delivery.pending or self.tools._todo_list)
+                and self.rounds_since_todo >= self._max_rounds_without_todo
+                and self.messages
+            ):
+                reminder = (
+                    "<reminder>你必须调用 todo_write 工具来更新任务清单状态，"
+                    "不要在文本回复中列出任务状态。"
+                    "todo_write 工具的 todos 参数应包含完整的任务列表，"
+                    "每项带 content 和 status 字段。</reminder>"
                 )
                 self.rounds_since_todo = 0
 
@@ -303,6 +327,8 @@ class FillAgent:
             # self.messages 是完整原始记录（永久账本），compact 返回的是临时副本（只给 LLM 看的精简版）
             # 如果 self.messages = compact(...)，原始历史会被压缩副本永久覆盖，tool result 被替换成占位符后再也回不来
             llm_messages = self.compactor.compact(self.messages, self.llm)
+            if reminder:
+                llm_messages.append({"role": "user", "content": reminder})
 
             # ---- 步骤 3c：调用 LLM ----
 
@@ -317,7 +343,14 @@ class FillAgent:
                 if "context" in error_msg or "token" in error_msg or "length" in error_msg:
                     print("\n[上下文压缩] 检测到 token 超限，执行应急压缩...")
 
+                    before = self.compactor.summary_tokens
                     llm_messages = self.compactor.reactive_compact(self.messages, self.llm)
+                    self.guard.tokens += self.compactor.summary_tokens - before
+                    if self.guard.exhausted():
+                        print("[任务停止] 摘要后执行预算耗尽。")
+                        return
+                    if reminder:
+                        llm_messages.append({"role": "user", "content": reminder})
                     try:
                         response = self._chat(llm_messages, tool_choice)
                     except Exception as e2:
@@ -327,6 +360,7 @@ class FillAgent:
                     print(f"\n[API 调用失败] {e}")
                     return
 
+            self.guard.tokens += response.get("total_tokens") or 0
             finish_reason = response["finish_reason"]
             content = response["content"]
             tool_calls = response["tool_calls"]
@@ -424,7 +458,9 @@ class FillAgent:
                 # ---- PreToolUse 钩子：log + 权限检查 (s03/s04) ----
                 # trigger_hooks 返回 None 放行，返回字符串拦截
                 # 先调 log_hook（打印日志，返回 None），再调 permission_hook（检查权限，可能拦截）
-                blocked = self.hooks.trigger("PreToolUse", block)
+                blocked = self.guard.check(name, arguments) or self.hooks.trigger(
+                    "PreToolUse", block
+                )
                 if blocked is not None:
                     # 钩子拦截了工具执行，blocked 字符串作为工具结果返回给 LLM
                     if (
@@ -486,7 +522,7 @@ class FillAgent:
         Phase 2 改动：reset 后重建系统提示词，包含最新的技能目录和记忆索引。
         这样 Agent 即使清空了对话历史，仍然记得跨会话记忆中的用户偏好和项目事实。
         """
-        self.tools.reader.snapshots.clear()
+        self.tools.reader.reset()
         # 重建系统提示词（包含最新的记忆索引）
         self.messages = [{"role": "system", "content": self._build_system_prompt()}]
         # 重置所有计数器

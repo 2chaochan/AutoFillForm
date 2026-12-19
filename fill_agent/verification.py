@@ -63,8 +63,21 @@ class Delivery:
             if not isinstance(name, str) or not name.strip() or not isinstance(spec, dict):
                 raise ValueError("输出应为文件路径到约束对象的映射")
             path = Path(os.path.abspath(name))
-            if path in self.contracts or set(spec) - {"columns", "row_count"}:
+            allowed = (
+                {"checks", "targets"}
+                if path.suffix.lower() == ".xlsx"
+                else {"columns", "row_count"}
+            )
+            if path in self.contracts or set(spec) - allowed:
                 raise ValueError("重复的输出路径或未知约束")
+            if "targets" in spec:
+                from .workbook_guards import coordinates
+
+                coordinates(spec["targets"])
+            if "checks" in spec:
+                from .workbook_writer import validate_checks
+
+                validate_checks(spec["checks"])
             if "columns" in spec:
                 cols = spec["columns"]
                 if not isinstance(cols, list) or not all(isinstance(c, str) for c in cols):
@@ -115,6 +128,8 @@ class Delivery:
         target = Path(os.path.abspath(file_path))
         temp = None
         try:
+            if target.suffix.lower() == ".xlsx":
+                raise InvalidExport("WRONG_FORMAT", "XLSX 必须使用 write_workbook。")
             if self.contracts and target not in self.contracts:
                 raise InvalidExport(
                     "UNEXPECTED_OUTPUT",

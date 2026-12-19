@@ -1,0 +1,342 @@
+{
+  "run": "baseline-20261219-225855",
+  "totals": {
+    "calls": 112,
+    "old_target": 48,
+    "accepted": 42,
+    "old_success": 45,
+    "WORKBOOK_WRITE": 6
+  },
+  "tasks": {
+    "50796": {
+      "previous": "pass",
+      "calls": 2,
+      "old_target": 1,
+      "accepted": 1,
+      "candidate": 1,
+      "old_success": 1,
+      "score": "fail"
+    },
+    "46167": {
+      "previous": "pass",
+      "calls": 1,
+      "old_success": 1
+    },
+    "53994": {
+      "previous": "error:ValueError",
+      "calls": 4,
+      "old_target": 1,
+      "accepted": 1,
+      "old_success": 2
+    },
+    "51262": {
+      "previous": "pass",
+      "calls": 1,
+      "old_success": 1
+    },
+    "45738": {
+      "previous": "fail",
+      "calls": 3,
+      "old_success": 3
+    },
+    "55965": {
+      "previous": "fail",
+      "calls": 3,
+      "old_target": 2,
+      "accepted": 2,
+      "old_success": 1
+    },
+    "43657": {
+      "previous": "missing",
+      "calls": 3,
+      "old_target": 2,
+      "WORKBOOK_WRITE": 1,
+      "accepted": 1,
+      "candidate": 2,
+      "score": "fail"
+    },
+    "45707": {
+      "previous": "missing",
+      "calls": 3,
+      "old_target": 3,
+      "accepted": 3,
+      "candidate": 1,
+      "score": "fail"
+    },
+    "47798": {
+      "previous": "pass",
+      "calls": 2,
+      "old_target": 1,
+      "accepted": 1,
+      "candidate": 1,
+      "old_success": 1,
+      "score": "pass"
+    },
+    "32293": {
+      "previous": "fail",
+      "calls": 2,
+      "old_target": 1,
+      "accepted": 1,
+      "old_success": 1
+    },
+    "52233": {
+      "previous": "fail",
+      "calls": 1,
+      "old_success": 1
+    },
+    "53449": {
+      "previous": "missing",
+      "calls": 3,
+      "old_target": 2,
+      "accepted": 2,
+      "candidate": 1,
+      "score": "pass"
+    },
+    "51586": {
+      "previous": "missing",
+      "calls": 3,
+      "old_target": 3,
+      "accepted": 3,
+      "candidate": 1,
+      "score": "fail"
+    },
+    "55421": {
+      "previous": "missing"
+    },
+    "48982": {
+      "previous": "pass",
+      "calls": 1,
+      "old_success": 1
+    },
+    "32902": {
+      "previous": "fail",
+      "calls": 2,
+      "old_target": 1,
+      "accepted": 1,
+      "old_success": 1
+    },
+    "54667": {
+      "previous": "pass",
+      "calls": 2,
+      "old_target": 1,
+      "accepted": 1,
+      "candidate": 1,
+      "old_success": 1,
+      "score": "fail"
+    },
+    "48975": {
+      "previous": "missing",
+      "calls": 3,
+      "old_target": 3,
+      "accepted": 2,
+      "candidate": 1,
+      "WORKBOOK_WRITE": 1,
+      "score": "fail"
+    },
+    "41969": {
+      "previous": "pass",
+      "calls": 2,
+      "old_success": 2
+    },
+    "58032": {
+      "previous": "missing",
+      "calls": 3,
+      "old_target": 2,
+      "accepted": 2,
+      "candidate": 1,
+      "score": "error:ValueError"
+    },
+    "7902": {
+      "previous": "missing"
+    },
+    "4714": {
+      "previous": "fail",
+      "calls": 1,
+      "old_success": 1
+    },
+    "9111": {
+      "previous": "pass",
+      "calls": 1,
+      "old_success": 1
+    },
+    "55468": {
+      "previous": "fail",
+      "calls": 2,
+      "old_target": 1,
+      "accepted": 1,
+      "old_success": 1
+    },
+    "6239": {
+      "previous": "missing",
+      "calls": 3,
+      "old_target": 3,
+      "accepted": 3,
+      "candidate": 1,
+      "score": "fail"
+    },
+    "56953": {
+      "previous": "missing",
+      "calls": 3,
+      "old_target": 1,
+      "accepted": 1,
+      "candidate": 3,
+      "score": "fail"
+    },
+    "46646": {
+      "previous": "pass",
+      "calls": 1,
+      "old_success": 1
+    },
+    "51249": {
+      "previous": "pass",
+      "calls": 2,
+      "old_target": 1,
+      "accepted": 1,
+      "candidate": 1,
+      "old_success": 1,
+      "score": "pass"
+    },
+    "31628": {
+      "previous": "fail",
+      "calls": 2,
+      "old_target": 1,
+      "accepted": 1,
+      "old_success": 1
+    },
+    "35747": {
+      "previous": "pass",
+      "calls": 1,
+      "old_success": 1
+    },
+    "11276": {
+      "previous": "fail",
+      "calls": 1,
+      "old_success": 1
+    },
+    "12864": {
+      "previous": "fail",
+      "calls": 2,
+      "old_target": 1,
+      "accepted": 1,
+      "old_success": 1
+    },
+    "47827": {
+      "previous": "fail",
+      "calls": 4,
+      "old_target": 2,
+      "accepted": 2,
+      "old_success": 2
+    },
+    "48745": {
+      "previous": "error:ValueError",
+      "calls": 4,
+      "old_success": 3
+    },
+    "170-13": {
+      "previous": "missing"
+    },
+    "416-15": {
+      "previous": "pass",
+      "calls": 2,
+      "old_target": 1,
+      "accepted": 1,
+      "candidate": 1,
+      "old_success": 1,
+      "score": "pass"
+    },
+    "416-27": {
+      "previous": "fail",
+      "calls": 3,
+      "old_target": 1,
+      "accepted": 1,
+      "old_success": 1
+    },
+    "105-24": {
+      "previous": "fail",
+      "calls": 4,
+      "old_success": 1,
+      "old_target": 1,
+      "accepted": 1
+    },
+    "97-36": {
+      "previous": "pass",
+      "calls": 3,
+      "old_success": 2,
+      "candidate": 1,
+      "old_target": 1,
+      "accepted": 1,
+      "score": "pass"
+    },
+    "194-19": {
+      "previous": "fail",
+      "calls": 2,
+      "old_success": 1
+    },
+    "227-40": {
+      "previous": "pass",
+      "calls": 1,
+      "old_success": 1
+    },
+    "409-45": {
+      "previous": "fail",
+      "calls": 4,
+      "old_success": 2
+    },
+    "304-35": {
+      "previous": "pass",
+      "calls": 3,
+      "old_target": 1,
+      "accepted": 1,
+      "candidate": 1,
+      "old_success": 2,
+      "score": "fail"
+    },
+    "168-17": {
+      "previous": "pass",
+      "calls": 1,
+      "old_success": 1
+    },
+    "448-11": {
+      "previous": "missing",
+      "calls": 3,
+      "old_target": 3,
+      "accepted": 3,
+      "candidate": 1,
+      "score": "fail"
+    },
+    "80-42": {
+      "previous": "fail",
+      "calls": 2,
+      "old_target": 1,
+      "accepted": 1,
+      "old_success": 1
+    },
+    "60-7": {
+      "previous": "missing",
+      "calls": 3,
+      "old_target": 2,
+      "WORKBOOK_WRITE": 2
+    },
+    "534-26": {
+      "previous": "missing",
+      "calls": 3,
+      "old_target": 2,
+      "accepted": 1,
+      "candidate": 1,
+      "WORKBOOK_WRITE": 1,
+      "score": "fail"
+    },
+    "374-31": {
+      "previous": "fail",
+      "calls": 4,
+      "old_target": 2,
+      "WORKBOOK_WRITE": 1,
+      "old_success": 1,
+      "accepted": 1
+    },
+    "408-5": {
+      "previous": "missing",
+      "calls": 3
+    }
+  }
+}

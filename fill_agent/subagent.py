@@ -98,6 +98,7 @@ class Subagent:
         print(f"\n[Subagent] 开始执行子任务: {task_description[:80]}...")
 
         delivery = getattr(self.tools, "delivery", None)
+        self.compactor.task_index = 1
         for iteration in range(self.max_iterations):
             if delivery and delivery.stopped is True:
                 return "交付已停止。"

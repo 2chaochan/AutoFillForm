@@ -115,5 +115,6 @@ class LLMClient:
         return {
             "content": msg.content,
             "tool_calls": tool_calls,
+            "total_tokens": getattr(getattr(response, "usage", None), "total_tokens", 0),
             "finish_reason": choice.finish_reason,
         }

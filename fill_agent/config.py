@@ -34,8 +34,17 @@ class Settings:
     subagent_max_iterations: int = SUBAGENT_MAX_ITERATIONS
 
     compact_tool_schemas: bool = True
+    scope_workbook_tools: bool = True
+    cache_workbook_reads: bool = True
+    compact_read_history: bool = True
+    read_history_chars: int = 6000
     pace_requests: bool = True
     max_export_repairs: int = 2
+    detect_loops: bool = True
+    reserve_delivery: bool = True
+    max_tool_calls: int = 128
+    max_task_tokens: int = 400000
+    max_task_seconds: int = 600
 
     @classmethod
     def from_env(cls):
@@ -66,8 +75,12 @@ class Settings:
             raise ValueError("FILL_AGENT_MODEL 不能为空")
         for name in (
             "max_iterations",
+            "max_tool_calls",
+            "max_task_tokens",
+            "max_task_seconds",
             "compact_max_messages",
             "compact_max_tool_result_chars",
+            "read_history_chars",
             "todo_nag_threshold",
             "max_stop_nudges",
             "memory_max_count",

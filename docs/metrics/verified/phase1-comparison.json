@@ -1,0 +1,1524 @@
+{
+  "before": {
+    "grades": {
+      "pass": 17,
+      "error:ValueError": 1,
+      "missing": 10,
+      "fail": 22
+    },
+    "written": 40,
+    "calls": 872,
+    "requests": 803,
+    "input_tokens": 4106433,
+    "output_tokens": 150005,
+    "mean_s": 20.308
+  },
+  "after": {
+    "grades": {
+      "fail": 30,
+      "pass": 16,
+      "error:ValueError": 1,
+      "missing": 2,
+      "timeout": 1
+    },
+    "written": 48,
+    "calls": 766,
+    "requests": 757,
+    "input_tokens": 3662428,
+    "output_tokens": 143483,
+    "mean_s": 21.705
+  },
+  "transitions": {
+    "pass -> fail": 6,
+    "pass -> pass": 11,
+    "error:ValueError -> error:ValueError": 1,
+    "missing -> fail": 6,
+    "fail -> fail": 18,
+    "fail -> pass": 3,
+    "missing -> pass": 2,
+    "missing -> missing": 1,
+    "missing -> timeout": 1,
+    "fail -> missing": 1
+  },
+  "manifest": {
+    "model": "deepseek-flash",
+    "workers": 8,
+    "sources": {
+      "ablation.py": "7b8f4736536cd1befc4fe6c6a851c4c280d3842f9c54e999351adf388edce7a1",
+      "baseline.py": "cebb407d10d5ef71e0cfdce66afeab3079b4474a789880c7976d50b567f4fb5b",
+      "grade_baseline.py": "820b6163a3200767f06c8a2a2885180107f22e555a562b0754616e3b6d72ef14",
+      "repair_study.py": "1a3621df066a5df640140b0f0a7016bb870e274def628fdcb8302c3676b1410e",
+      "run_metrics.py": "4625c17d18fa8c9c0e1e0a326aab9af8cbe28497231cf3f1d4259dbee6298396",
+      "verified.py": "230bcc9b2cf34f3899db162d51ef61658fbcce0c8b3798ff35339840ea2bb819",
+      "verify_ablation.py": "9588bad216d4980857dd93c2b1ec9ded0dfdadc7543f136b6ed5aa4b37318a6a",
+      "audit_verified.py": "89a923d4e7edceacffa481f0a931bd5e00074ea34f4971e050813f76e766dd34",
+      "import_coverage.py": "252a5c519a750c3d99b56c221ceccb1ea037b4f9ec1b174a0a350d8b2e382083",
+      "probe_writer.py": "3ea210f4675a3e2b7ab9081c63de3a07324e7b38c184ff2c8114086ac8765a59",
+      "agent.py": "4e699e30123a8cc0718c5abe60f0e68a399ebc91784e45345a11be8f58cca973",
+      "cli.py": "9493b6c32ad6b7b0579307b8d3b29871198738f38a0fb02160e6a69f454dd9be",
+      "config.py": "4000b335caa4b4f1f4e6b9ce2734925e41801d9b266e38e2b23889b4696903d0",
+      "context_compact.py": "6a7c215daa34e9268cac8b6816e9494ff07d01c306ea84b958fa5cfb873c541a",
+      "database.py": "7bf4e2b5ecae1e3f165e3df83489328f7f809b68296a0330800bd31fe76f7ceb",
+      "excel_importer.py": "adbde4b64b4c86c2101354ac2cefc739c39e10e25681a2b5aefea2033c4a953c",
+      "execution_guard.py": "f8d7ec5aeeee7649396eacdf2c7f3de61c6869411f082037ef6606fb4d574a9e",
+      "hooks.py": "1073036567874487e87c0025fe0070712383811a407dcaa89f887b3844f0c7a6",
+      "llm_client.py": "3988f2f7b96ee8e2586f54eeac74f1ede9ad29959a26bf5998d0e2fc74435bf1",
+      "memory.py": "62e7a536e5cf69c7e7b6d166f8e02ed3545d6faca089e15e704709bac14e9210",
+      "metadata.py": "76466214fc1027be1ac82f1cd2a41145e5ba957d2be82141ca4fcb5f49525558",
+      "model_view.py": "bb3fa67cd73fae465ade30040e77d377bc7e48cb748ef672814aa9a4743ac597",
+      "prompts.py": "c52efd2a7ca9101ca139b5f4739a74c64f1ffd67d76ae3b92fa5c30b56f239d1",
+      "security.py": "a68689bd1e06cbf169c6791aa2d7051848ee892c6efa3825959733fe66c97ebc",
+      "skill_loader.py": "8cb27a6806baa32bb8c9add1ba8584e3581ddee7e3ae784ba338c9c2cad60bb2",
+      "subagent.py": "e951206dfcc44059445d9bb82d0619f62e9eafdd7725b04779272e988e531add",
+      "tools.py": "ee823bc81b8a8e2eb8b87e3ffe083662b9f02fe22e2358377a601a8b9b665c69",
+      "tool_arguments.py": "7d6b6881e9750e33aa10c2f44d8ec2c1815cd4730c694a654a8a300d909bd977",
+      "verification.py": "b92b722816c4baa6cf705a0b92d74972a85b8793bbd9746d7533387fdad542d8",
+      "workbook_reader.py": "86aad0e9394b0ce88ef8b68a2b2060cb1d8853e83bfb2565c0b9efc71054b1ac",
+      "workbook_writer.py": "a710a744070f953c5f49b43aab02532f11d1072d9ed0884748683415246b4242",
+      "__init__.py": "19d5ad12bdc4cddf8d020bd9183bf38154cdca96ddec449377d96a9335ddf159",
+      "__main__.py": "482b8693e2fe6dbd732e3d7961e03827d3efa187bad11d29da188be580ebbeea"
+    }
+  },
+  "tasks": [
+    {
+      "id": "50796",
+      "level": "Cell",
+      "seconds": 13.14,
+      "tools": {
+        "import_excel": 1,
+        "read_range": 2,
+        "write_workbook": 1,
+        "todo_write": 2
+      },
+      "write_errors": 0,
+      "output": true,
+      "exception": null,
+      "last_finish": "stop",
+      "requests": 8,
+      "http_errors": 0,
+      "input_tokens": 18892,
+      "output_tokens": 1506,
+      "prediction": "fail",
+      "input": "fail",
+      "guard": {
+        "alerts": [],
+        "errors": [],
+        "pending": false
+      },
+      "transport_retry": false
+    },
+    {
+      "id": "46167",
+      "level": "Cell",
+      "seconds": 11.453,
+      "tools": {
+        "import_excel": 1,
+        "read_range": 2,
+        "write_workbook": 1,
+        "todo_write": 2
+      },
+      "write_errors": 0,
+      "output": true,
+      "exception": null,
+      "last_finish": "stop",
+      "requests": 8,
+      "http_errors": 0,
+      "input_tokens": 17920,
+      "output_tokens": 1043,
+      "prediction": "pass",
+      "input": "fail",
+      "guard": {
+        "alerts": [],
+        "errors": [],
+        "pending": false
+      },
+      "transport_retry": false
+    },
+    {
+      "id": "53994",
+      "level": "Cell",
+      "seconds": 27.953,
+      "tools": {
+        "import_excel": 1,
+        "read_range": 17,
+        "todo_write": 3,
+        "execute_sql": 2,
+        "load_skill": 1,
+        "write_workbook": 2
+      },
+      "write_errors": 0,
+      "output": true,
+      "exception": null,
+      "last_finish": "stop",
+      "requests": 19,
+      "http_errors": 0,
+      "input_tokens": 118194,
+      "output_tokens": 4666,
+      "prediction": "error:ValueError",
+      "input": "error:ValueError",
+      "guard": {
+        "alerts": [],
+        "errors": [],
+        "pending": false
+      },
+      "transport_retry": false
+    },
+    {
+      "id": "51262",
+      "level": "Cell",
+      "seconds": 17.5,
+      "tools": {
+        "import_excel": 1,
+        "read_range": 4,
+        "todo_write": 2,
+        "load_skill": 1,
+        "write_workbook": 1
+      },
+      "write_errors": 0,
+      "output": true,
+      "exception": null,
+      "last_finish": "stop",
+      "requests": 11,
+      "http_errors": 0,
+      "input_tokens": 39318,
+      "output_tokens": 2548,
+      "prediction": "pass",
+      "input": "fail",
+      "guard": {
+        "alerts": [],
+        "errors": [],
+        "pending": false
+      },
+      "transport_retry": false
+    },
+    {
+      "id": "45738",
+      "level": "Cell",
+      "seconds": 25.765,
+      "tools": {
+        "import_excel": 1,
+        "read_range": 15,
+        "execute_sql": 5,
+        "todo_write": 3,
+        "write_workbook": 5
+      },
+      "write_errors": 2,
+      "output": true,
+      "exception": null,
+      "last_finish": "stop",
+      "requests": 21,
+      "http_errors": 0,
+      "input_tokens": 163676,
+      "output_tokens": 3766,
+      "prediction": "fail",
+      "input": "fail",
+      "guard": {
+        "alerts": [
+          "reserved"
+        ],
+        "errors": [
+          "WORKBOOK_WRITE",
+          "WORKBOOK_WRITE"
+        ],
+        "pending": false
+      },
+      "transport_retry": false
+    },
+    {
+      "id": "55965",
+      "level": "Cell",
+      "seconds": 24.968,
+      "tools": {
+        "import_excel": 1,
+        "read_range": 16,
+        "todo_write": 1,
+        "execute_sql": 4,
+        "list_tables": 1,
+        "write_workbook": 1,
+        "load_skill": 1
+      },
+      "write_errors": 0,
+      "output": true,
+      "exception": null,
+      "last_finish": "stop",
+      "requests": 21,
+      "http_errors": 0,
+      "input_tokens": 137630,
+      "output_tokens": 2783,
+      "prediction": "fail",
+      "input": "fail",
+      "guard": {
+        "alerts": [],
+        "errors": [],
+        "pending": false
+      },
+      "transport_retry": false
+    },
+    {
+      "id": "43657",
+      "level": "Cell",
+      "seconds": 27.843,
+      "tools": {
+        "import_excel": 1,
+        "read_range": 12,
+        "todo_write": 1,
+        "execute_sql": 2,
+        "write_workbook": 3,
+        "load_skill": 1
+      },
+      "write_errors": 0,
+      "output": true,
+      "exception": null,
+      "last_finish": "stop",
+      "requests": 21,
+      "http_errors": 0,
+      "input_tokens": 102420,
+      "output_tokens": 2896,
+      "prediction": "fail",
+      "input": "fail",
+      "guard": {
+        "alerts": [],
+        "errors": [],
+        "pending": false
+      },
+      "transport_retry": false
+    },
+    {
+      "id": "45707",
+      "level": "Cell",
+      "seconds": 18.984,
+      "tools": {
+        "import_excel": 1,
+        "read_range": 7,
+        "todo_write": 3,
+        "execute_sql": 2,
+        "write_workbook": 1
+      },
+      "write_errors": 0,
+      "output": true,
+      "exception": null,
+      "last_finish": "stop",
+      "requests": 14,
+      "http_errors": 0,
+      "input_tokens": 51760,
+      "output_tokens": 2327,
+      "prediction": "fail",
+      "input": "fail",
+      "guard": {
+        "alerts": [],
+        "errors": [],
+        "pending": false
+      },
+      "transport_retry": false
+    },
+    {
+      "id": "47798",
+      "level": "Cell",
+      "seconds": 16.422,
+      "tools": {
+        "import_excel": 1,
+        "read_range": 3,
+        "load_skill": 1,
+        "todo_write": 2,
+        "execute_sql": 2,
+        "write_workbook": 1
+      },
+      "write_errors": 0,
+      "output": true,
+      "exception": null,
+      "last_finish": "stop",
+      "requests": 11,
+      "http_errors": 0,
+      "input_tokens": 32179,
+      "output_tokens": 1791,
+      "prediction": "pass",
+      "input": "fail",
+      "guard": {
+        "alerts": [],
+        "errors": [],
+        "pending": false
+      },
+      "transport_retry": false
+    },
+    {
+      "id": "32293",
+      "level": "Cell",
+      "seconds": 13.203,
+      "tools": {
+        "import_excel": 1,
+        "read_range": 3,
+        "todo_write": 2,
+        "write_workbook": 1
+      },
+      "write_errors": 0,
+      "output": true,
+      "exception": null,
+      "last_finish": "stop",
+      "requests": 9,
+      "http_errors": 0,
+      "input_tokens": 22149,
+      "output_tokens": 1362,
+      "prediction": "pass",
+      "input": "fail",
+      "guard": {
+        "alerts": [],
+        "errors": [],
+        "pending": false
+      },
+      "transport_retry": false
+    },
+    {
+      "id": "52233",
+      "level": "Cell",
+      "seconds": 26.891,
+      "tools": {
+        "import_excel": 1,
+        "read_range": 8,
+        "todo_write": 3,
+        "write_workbook": 4,
+        "execute_sql": 2
+      },
+      "write_errors": 1,
+      "output": true,
+      "exception": null,
+      "last_finish": "stop",
+      "requests": 20,
+      "http_errors": 0,
+      "input_tokens": 86339,
+      "output_tokens": 3731,
+      "prediction": "pass",
+      "input": "fail",
+      "guard": {
+        "alerts": [],
+        "errors": [
+          "WORKBOOK_WRITE"
+        ],
+        "pending": false
+      },
+      "transport_retry": false
+    },
+    {
+      "id": "53449",
+      "level": "Cell",
+      "seconds": 13.281,
+      "tools": {
+        "import_excel": 1,
+        "read_range": 2,
+        "write_workbook": 1,
+        "todo_write": 2
+      },
+      "write_errors": 0,
+      "output": true,
+      "exception": null,
+      "last_finish": "stop",
+      "requests": 8,
+      "http_errors": 0,
+      "input_tokens": 20661,
+      "output_tokens": 1071,
+      "prediction": "pass",
+      "input": "fail",
+      "guard": {
+        "alerts": [],
+        "errors": [],
+        "pending": false
+      },
+      "transport_retry": false
+    },
+    {
+      "id": "51586",
+      "level": "Cell",
+      "seconds": 20.75,
+      "tools": {
+        "import_excel": 1,
+        "read_range": 4,
+        "load_skill": 1,
+        "todo_write": 2,
+        "execute_sql": 1,
+        "write_workbook": 3
+      },
+      "write_errors": 1,
+      "output": true,
+      "exception": null,
+      "last_finish": "stop",
+      "requests": 16,
+      "http_errors": 0,
+      "input_tokens": 51294,
+      "output_tokens": 2302,
+      "prediction": "fail",
+      "input": "fail",
+      "guard": {
+        "alerts": [],
+        "errors": [
+          "WORKBOOK_WRITE"
+        ],
+        "pending": false
+      },
+      "transport_retry": false
+    },
+    {
+      "id": "55421",
+      "level": "Cell",
+      "seconds": 15.25,
+      "tools": {
+        "import_excel": 1,
+        "read_range": 4,
+        "todo_write": 2,
+        "write_workbook": 1
+      },
+      "write_errors": 0,
+      "output": true,
+      "exception": null,
+      "last_finish": "stop",
+      "requests": 10,
+      "http_errors": 0,
+      "input_tokens": 40265,
+      "output_tokens": 2218,
+      "prediction": "pass",
+      "input": "fail",
+      "guard": {
+        "alerts": [],
+        "errors": [],
+        "pending": false
+      },
+      "transport_retry": false
+    },
+    {
+      "id": "48982",
+      "level": "Cell",
+      "seconds": 21.39,
+      "tools": {
+        "import_excel": 1,
+        "load_skill": 1,
+        "read_range": 17,
+        "todo_write": 3,
+        "write_workbook": 1
+      },
+      "write_errors": 0,
+      "output": true,
+      "exception": null,
+      "last_finish": "stop",
+      "requests": 16,
+      "http_errors": 0,
+      "input_tokens": 84532,
+      "output_tokens": 2479,
+      "prediction": "pass",
+      "input": "fail",
+      "guard": {
+        "alerts": [],
+        "errors": [],
+        "pending": false
+      },
+      "transport_retry": false
+    },
+    {
+      "id": "32902",
+      "level": "Cell",
+      "seconds": 17.86,
+      "tools": {
+        "import_excel": 1,
+        "read_range": 4,
+        "todo_write": 3,
+        "write_workbook": 1,
+        "execute_sql": 1
+      },
+      "write_errors": 0,
+      "output": true,
+      "exception": null,
+      "last_finish": "stop",
+      "requests": 13,
+      "http_errors": 0,
+      "input_tokens": 39638,
+      "output_tokens": 2239,
+      "prediction": "fail",
+      "input": "fail",
+      "guard": {
+        "alerts": [],
+        "errors": [],
+        "pending": false
+      },
+      "transport_retry": false
+    },
+    {
+      "id": "54667",
+      "level": "Cell",
+      "seconds": 23.297,
+      "tools": {
+        "import_excel": 1,
+        "read_range": 15,
+        "todo_write": 3,
+        "write_workbook": 1
+      },
+      "write_errors": 0,
+      "output": true,
+      "exception": null,
+      "last_finish": "stop",
+      "requests": 16,
+      "http_errors": 0,
+      "input_tokens": 122996,
+      "output_tokens": 2552,
+      "prediction": "pass",
+      "input": "fail",
+      "guard": {
+        "alerts": [],
+        "errors": [],
+        "pending": false
+      },
+      "transport_retry": false
+    },
+    {
+      "id": "48975",
+      "level": "Cell",
+      "seconds": 22.969,
+      "tools": {
+        "import_excel": 1,
+        "read_range": 9,
+        "todo_write": 3,
+        "execute_sql": 3,
+        "write_workbook": 3
+      },
+      "write_errors": 2,
+      "output": true,
+      "exception": null,
+      "last_finish": "stop",
+      "requests": 17,
+      "http_errors": 0,
+      "input_tokens": 84839,
+      "output_tokens": 4006,
+      "prediction": "fail",
+      "input": "fail",
+      "guard": {
+        "alerts": [],
+        "errors": [
+          "WORKBOOK_WRITE",
+          "WORKBOOK_WRITE"
+        ],
+        "pending": false
+      },
+      "transport_retry": false
+    },
+    {
+      "id": "41969",
+      "level": "Cell",
+      "seconds": 8.171,
+      "tools": {
+        "import_excel": 1,
+        "read_range": 2,
+        "write_workbook": 1,
+        "todo_write": 1
+      },
+      "write_errors": 0,
+      "output": true,
+      "exception": null,
+      "last_finish": "stop",
+      "requests": 7,
+      "http_errors": 0,
+      "input_tokens": 15155,
+      "output_tokens": 1084,
+      "prediction": "fail",
+      "input": "fail",
+      "guard": {
+        "alerts": [],
+        "errors": [],
+        "pending": false
+      },
+      "transport_retry": true
+    },
+    {
+      "id": "58032",
+      "level": "Cell",
+      "seconds": 26.672,
+      "tools": {
+        "import_excel": 1,
+        "read_range": 8,
+        "todo_write": 2,
+        "load_skill": 1,
+        "write_workbook": 8
+      },
+      "write_errors": 2,
+      "output": true,
+      "exception": null,
+      "last_finish": "stop",
+      "requests": 21,
+      "http_errors": 0,
+      "input_tokens": 109321,
+      "output_tokens": 3732,
+      "prediction": "pass",
+      "input": "fail",
+      "guard": {
+        "alerts": [],
+        "errors": [
+          "WORKBOOK_WRITE",
+          "WORKBOOK_WRITE"
+        ],
+        "pending": false
+      },
+      "transport_retry": false
+    },
+    {
+      "id": "7902",
+      "level": "Cell",
+      "seconds": 21.0,
+      "tools": {
+        "import_excel": 1,
+        "read_range": 9,
+        "todo_write": 2,
+        "execute_sql": 3,
+        "write_workbook": 1
+      },
+      "write_errors": 0,
+      "output": true,
+      "exception": null,
+      "last_finish": "stop",
+      "requests": 13,
+      "http_errors": 0,
+      "input_tokens": 72313,
+      "output_tokens": 3184,
+      "prediction": "pass",
+      "input": "fail",
+      "guard": {
+        "alerts": [],
+        "errors": [],
+        "pending": false
+      },
+      "transport_retry": false
+    },
+    {
+      "id": "4714",
+      "level": "Cell",
+      "seconds": 26.188,
+      "tools": {
+        "import_excel": 1,
+        "read_range": 3,
+        "load_skill": 2,
+        "todo_write": 3,
+        "execute_sql": 7,
+        "write_workbook": 2
+      },
+      "write_errors": 0,
+      "output": true,
+      "exception": null,
+      "last_finish": "stop",
+      "requests": 20,
+      "http_errors": 0,
+      "input_tokens": 134654,
+      "output_tokens": 3936,
+      "prediction": "fail",
+      "input": "fail",
+      "guard": {
+        "alerts": [],
+        "errors": [],
+        "pending": false
+      },
+      "transport_retry": false
+    },
+    {
+      "id": "9111",
+      "level": "Cell",
+      "seconds": 23.375,
+      "tools": {
+        "import_excel": 1,
+        "read_range": 9,
+        "load_skill": 1,
+        "todo_write": 3,
+        "write_workbook": 1
+      },
+      "write_errors": 0,
+      "output": true,
+      "exception": null,
+      "last_finish": "stop",
+      "requests": 17,
+      "http_errors": 0,
+      "input_tokens": 69537,
+      "output_tokens": 2303,
+      "prediction": "pass",
+      "input": "fail",
+      "guard": {
+        "alerts": [],
+        "errors": [],
+        "pending": false
+      },
+      "transport_retry": false
+    },
+    {
+      "id": "55468",
+      "level": "Cell",
+      "seconds": 23.704,
+      "tools": {
+        "import_excel": 1,
+        "read_range": 11,
+        "todo_write": 3,
+        "list_tables": 1,
+        "load_skill": 1,
+        "write_workbook": 1
+      },
+      "write_errors": 0,
+      "output": true,
+      "exception": null,
+      "last_finish": "stop",
+      "requests": 17,
+      "http_errors": 0,
+      "input_tokens": 65806,
+      "output_tokens": 2785,
+      "prediction": "fail",
+      "input": "fail",
+      "guard": {
+        "alerts": [],
+        "errors": [],
+        "pending": false
+      },
+      "transport_retry": false
+    },
+    {
+      "id": "6239",
+      "level": "Cell",
+      "seconds": 26.156,
+      "tools": {
+        "import_excel": 1,
+        "read_range": 8,
+        "todo_write": 4,
+        "execute_sql": 5,
+        "write_workbook": 2
+      },
+      "write_errors": 0,
+      "output": true,
+      "exception": null,
+      "last_finish": "stop",
+      "requests": 21,
+      "http_errors": 0,
+      "input_tokens": 112408,
+      "output_tokens": 3605,
+      "prediction": "fail",
+      "input": "fail",
+      "guard": {
+        "alerts": [],
+        "errors": [],
+        "pending": false
+      },
+      "transport_retry": false
+    },
+    {
+      "id": "56953",
+      "level": "Cell",
+      "seconds": 26.437,
+      "tools": {
+        "import_excel": 1,
+        "read_range": 8,
+        "todo_write": 2,
+        "execute_sql": 3,
+        "write_workbook": 5
+      },
+      "write_errors": 1,
+      "output": true,
+      "exception": null,
+      "last_finish": "stop",
+      "requests": 20,
+      "http_errors": 0,
+      "input_tokens": 127011,
+      "output_tokens": 4336,
+      "prediction": "fail",
+      "input": "fail",
+      "guard": {
+        "alerts": [],
+        "errors": [
+          "WORKBOOK_WRITE"
+        ],
+        "pending": false
+      },
+      "transport_retry": false
+    },
+    {
+      "id": "46646",
+      "level": "Cell",
+      "seconds": 20.813,
+      "tools": {
+        "import_excel": 1,
+        "read_range": 8,
+        "todo_write": 4,
+        "execute_sql": 1,
+        "load_skill": 1,
+        "write_workbook": 2
+      },
+      "write_errors": 0,
+      "output": true,
+      "exception": null,
+      "last_finish": "stop",
+      "requests": 16,
+      "http_errors": 0,
+      "input_tokens": 62582,
+      "output_tokens": 3149,
+      "prediction": "fail",
+      "input": "fail",
+      "guard": {
+        "alerts": [],
+        "errors": [],
+        "pending": false
+      },
+      "transport_retry": false
+    },
+    {
+      "id": "51249",
+      "level": "Cell",
+      "seconds": 23.578,
+      "tools": {
+        "import_excel": 1,
+        "read_range": 7,
+        "execute_sql": 1,
+        "todo_write": 5,
+        "write_workbook": 5,
+        "load_skill": 1
+      },
+      "write_errors": 0,
+      "output": true,
+      "exception": null,
+      "last_finish": "stop",
+      "requests": 21,
+      "http_errors": 0,
+      "input_tokens": 91632,
+      "output_tokens": 2787,
+      "prediction": "pass",
+      "input": "fail",
+      "guard": {
+        "alerts": [],
+        "errors": [],
+        "pending": false
+      },
+      "transport_retry": false
+    },
+    {
+      "id": "31628",
+      "level": "Cell",
+      "seconds": 9.203,
+      "tools": {
+        "import_excel": 1,
+        "read_range": 2,
+        "write_workbook": 1,
+        "todo_write": 2
+      },
+      "write_errors": 0,
+      "output": true,
+      "exception": null,
+      "last_finish": "stop",
+      "requests": 7,
+      "http_errors": 0,
+      "input_tokens": 15375,
+      "output_tokens": 869,
+      "prediction": "fail",
+      "input": "fail",
+      "guard": {
+        "alerts": [],
+        "errors": [],
+        "pending": false
+      },
+      "transport_retry": false
+    },
+    {
+      "id": "35747",
+      "level": "Cell",
+      "seconds": 18.734,
+      "tools": {
+        "import_excel": 1,
+        "read_range": 6,
+        "todo_write": 3,
+        "execute_sql": 4,
+        "list_tables": 1,
+        "write_workbook": 1
+      },
+      "write_errors": 0,
+      "output": true,
+      "exception": null,
+      "last_finish": "stop",
+      "requests": 14,
+      "http_errors": 0,
+      "input_tokens": 60434,
+      "output_tokens": 2764,
+      "prediction": "fail",
+      "input": "fail",
+      "guard": {
+        "alerts": [],
+        "errors": [],
+        "pending": false
+      },
+      "transport_retry": false
+    },
+    {
+      "id": "11276",
+      "level": "Cell",
+      "seconds": 23.047,
+      "tools": {
+        "import_excel": 1,
+        "read_range": 9,
+        "todo_write": 3,
+        "write_workbook": 1
+      },
+      "write_errors": 0,
+      "output": true,
+      "exception": null,
+      "last_finish": "stop",
+      "requests": 16,
+      "http_errors": 0,
+      "input_tokens": 67079,
+      "output_tokens": 2058,
+      "prediction": "fail",
+      "input": "fail",
+      "guard": {
+        "alerts": [],
+        "errors": [],
+        "pending": false
+      },
+      "transport_retry": false
+    },
+    {
+      "id": "12864",
+      "level": "Cell",
+      "seconds": 23.75,
+      "tools": {
+        "import_excel": 1,
+        "read_range": 5,
+        "execute_sql": 1,
+        "todo_write": 2,
+        "write_workbook": 2
+      },
+      "write_errors": 1,
+      "output": true,
+      "exception": null,
+      "last_finish": "stop",
+      "requests": 11,
+      "http_errors": 0,
+      "input_tokens": 40017,
+      "output_tokens": 2964,
+      "prediction": "fail",
+      "input": "fail",
+      "guard": {
+        "alerts": [],
+        "errors": [
+          "WORKBOOK_WRITE"
+        ],
+        "pending": false
+      },
+      "transport_retry": false
+    },
+    {
+      "id": "47827",
+      "level": "Cell",
+      "seconds": 12.0,
+      "tools": {
+        "import_excel": 1,
+        "read_range": 5,
+        "todo_write": 2,
+        "write_workbook": 1
+      },
+      "write_errors": 0,
+      "output": true,
+      "exception": null,
+      "last_finish": "stop",
+      "requests": 9,
+      "http_errors": 0,
+      "input_tokens": 28377,
+      "output_tokens": 1513,
+      "prediction": "pass",
+      "input": "fail",
+      "guard": {
+        "alerts": [],
+        "errors": [],
+        "pending": false
+      },
+      "transport_retry": false
+    },
+    {
+      "id": "48745",
+      "level": "Cell",
+      "seconds": 23.797,
+      "tools": {
+        "import_excel": 1,
+        "read_range": 4,
+        "todo_write": 3,
+        "write_workbook": 4,
+        "load_skill": 1
+      },
+      "write_errors": 1,
+      "output": true,
+      "exception": null,
+      "last_finish": "stop",
+      "requests": 17,
+      "http_errors": 0,
+      "input_tokens": 84389,
+      "output_tokens": 3744,
+      "prediction": "fail",
+      "input": "fail",
+      "guard": {
+        "alerts": [],
+        "errors": [
+          "WORKBOOK_WRITE"
+        ],
+        "pending": false
+      },
+      "transport_retry": false
+    },
+    {
+      "id": "170-13",
+      "level": "Sheet",
+      "seconds": 20.328,
+      "tools": {
+        "import_excel": 1,
+        "read_range": 6,
+        "todo_write": 2,
+        "load_skill": 1,
+        "execute_sql": 4
+      },
+      "write_errors": 0,
+      "output": false,
+      "exception": null,
+      "last_finish": "length",
+      "requests": 13,
+      "http_errors": 0,
+      "input_tokens": 59912,
+      "output_tokens": 3536,
+      "prediction": "missing",
+      "input": "fail",
+      "guard": {
+        "alerts": [],
+        "errors": [],
+        "pending": true
+      },
+      "transport_retry": false
+    },
+    {
+      "id": "416-15",
+      "level": "Sheet",
+      "seconds": 14.094,
+      "tools": {
+        "import_excel": 1,
+        "read_range": 2,
+        "write_workbook": 1,
+        "todo_write": 2
+      },
+      "write_errors": 0,
+      "output": true,
+      "exception": null,
+      "last_finish": "stop",
+      "requests": 9,
+      "http_errors": 0,
+      "input_tokens": 24179,
+      "output_tokens": 1799,
+      "prediction": "fail",
+      "input": "fail",
+      "guard": {
+        "alerts": [],
+        "errors": [],
+        "pending": false
+      },
+      "transport_retry": false
+    },
+    {
+      "id": "416-27",
+      "level": "Sheet",
+      "seconds": 30.297,
+      "tools": {
+        "import_excel": 1,
+        "read_range": 11,
+        "list_tables": 1,
+        "todo_write": 3,
+        "execute_sql": 1,
+        "write_workbook": 5
+      },
+      "write_errors": 0,
+      "output": true,
+      "exception": null,
+      "last_finish": "stop",
+      "requests": 21,
+      "http_errors": 0,
+      "input_tokens": 102233,
+      "output_tokens": 4939,
+      "prediction": "fail",
+      "input": "fail",
+      "guard": {
+        "alerts": [],
+        "errors": [],
+        "pending": false
+      },
+      "transport_retry": false
+    },
+    {
+      "id": "105-24",
+      "level": "Sheet",
+      "seconds": 17.391,
+      "tools": {
+        "import_excel": 1,
+        "read_range": 9,
+        "todo_write": 3,
+        "write_workbook": 1
+      },
+      "write_errors": 0,
+      "output": true,
+      "exception": null,
+      "last_finish": "stop",
+      "requests": 15,
+      "http_errors": 0,
+      "input_tokens": 74926,
+      "output_tokens": 2334,
+      "prediction": "fail",
+      "input": "fail",
+      "guard": {
+        "alerts": [],
+        "errors": [],
+        "pending": false
+      },
+      "transport_retry": false
+    },
+    {
+      "id": "97-36",
+      "level": "Sheet",
+      "seconds": 13.312,
+      "tools": {
+        "import_excel": 1,
+        "read_range": 3,
+        "todo_write": 2,
+        "load_skill": 1,
+        "write_workbook": 1
+      },
+      "write_errors": 0,
+      "output": true,
+      "exception": null,
+      "last_finish": "stop",
+      "requests": 10,
+      "http_errors": 0,
+      "input_tokens": 32617,
+      "output_tokens": 2111,
+      "prediction": "fail",
+      "input": "fail",
+      "guard": {
+        "alerts": [],
+        "errors": [],
+        "pending": false
+      },
+      "transport_retry": false
+    },
+    {
+      "id": "194-19",
+      "level": "Sheet",
+      "seconds": 24.14,
+      "tools": {
+        "import_excel": 1,
+        "read_range": 13,
+        "todo_write": 1,
+        "execute_sql": 10,
+        "load_skill": 1,
+        "write_workbook": 1
+      },
+      "write_errors": 0,
+      "output": true,
+      "exception": null,
+      "last_finish": "stop",
+      "requests": 21,
+      "http_errors": 0,
+      "input_tokens": 136435,
+      "output_tokens": 3078,
+      "prediction": "timeout",
+      "input": "not_scored",
+      "guard": {
+        "alerts": [
+          "reserved"
+        ],
+        "errors": [],
+        "pending": false
+      },
+      "transport_retry": false
+    },
+    {
+      "id": "227-40",
+      "level": "Sheet",
+      "seconds": 15.937,
+      "tools": {
+        "import_excel": 1,
+        "read_range": 3,
+        "load_skill": 1,
+        "todo_write": 2,
+        "write_workbook": 2
+      },
+      "write_errors": 0,
+      "output": true,
+      "exception": null,
+      "last_finish": "stop",
+      "requests": 11,
+      "http_errors": 0,
+      "input_tokens": 33973,
+      "output_tokens": 2042,
+      "prediction": "fail",
+      "input": "fail",
+      "guard": {
+        "alerts": [],
+        "errors": [],
+        "pending": false
+      },
+      "transport_retry": false
+    },
+    {
+      "id": "409-45",
+      "level": "Sheet",
+      "seconds": 27.36,
+      "tools": {
+        "import_excel": 1,
+        "read_range": 8,
+        "todo_write": 4,
+        "execute_sql": 2,
+        "write_workbook": 3
+      },
+      "write_errors": 2,
+      "output": true,
+      "exception": null,
+      "last_finish": "stop",
+      "requests": 18,
+      "http_errors": 0,
+      "input_tokens": 109785,
+      "output_tokens": 6969,
+      "prediction": "fail",
+      "input": "fail",
+      "guard": {
+        "alerts": [],
+        "errors": [
+          "WORKBOOK_WRITE",
+          "WORKBOOK_WRITE"
+        ],
+        "pending": false
+      },
+      "transport_retry": false
+    },
+    {
+      "id": "304-35",
+      "level": "Sheet",
+      "seconds": 31.141,
+      "tools": {
+        "import_excel": 1,
+        "read_range": 6,
+        "todo_write": 3,
+        "execute_sql": 4,
+        "load_skill": 2,
+        "write_workbook": 1
+      },
+      "write_errors": 0,
+      "output": true,
+      "exception": null,
+      "last_finish": "stop",
+      "requests": 20,
+      "http_errors": 0,
+      "input_tokens": 82375,
+      "output_tokens": 3295,
+      "prediction": "pass",
+      "input": "fail",
+      "guard": {
+        "alerts": [],
+        "errors": [],
+        "pending": false
+      },
+      "transport_retry": false
+    },
+    {
+      "id": "168-17",
+      "level": "Sheet",
+      "seconds": 15.078,
+      "tools": {
+        "import_excel": 1,
+        "read_range": 5,
+        "execute_sql": 1,
+        "todo_write": 2,
+        "list_tables": 1,
+        "write_workbook": 1
+      },
+      "write_errors": 0,
+      "output": true,
+      "exception": null,
+      "last_finish": "stop",
+      "requests": 11,
+      "http_errors": 0,
+      "input_tokens": 33109,
+      "output_tokens": 2724,
+      "prediction": "fail",
+      "input": "fail",
+      "guard": {
+        "alerts": [],
+        "errors": [],
+        "pending": false
+      },
+      "transport_retry": false
+    },
+    {
+      "id": "448-11",
+      "level": "Sheet",
+      "seconds": 18.172,
+      "tools": {
+        "import_excel": 1,
+        "read_range": 4,
+        "execute_sql": 1,
+        "todo_write": 2,
+        "write_workbook": 4
+      },
+      "write_errors": 1,
+      "output": true,
+      "exception": null,
+      "last_finish": "stop",
+      "requests": 14,
+      "http_errors": 0,
+      "input_tokens": 73448,
+      "output_tokens": 3453,
+      "prediction": "fail",
+      "input": "fail",
+      "guard": {
+        "alerts": [],
+        "errors": [
+          "WORKBOOK_WRITE"
+        ],
+        "pending": false
+      },
+      "transport_retry": false
+    },
+    {
+      "id": "80-42",
+      "level": "Sheet",
+      "seconds": 83.922,
+      "tools": {
+        "import_excel": 1,
+        "read_range": 14,
+        "todo_write": 2,
+        "execute_sql": 10,
+        "write_workbook": 2
+      },
+      "write_errors": 0,
+      "output": true,
+      "exception": null,
+      "last_finish": "stop",
+      "requests": 21,
+      "http_errors": 0,
+      "input_tokens": 146809,
+      "output_tokens": 3901,
+      "prediction": "fail",
+      "input": "fail",
+      "guard": {
+        "alerts": [],
+        "errors": [],
+        "pending": false
+      },
+      "transport_retry": false
+    },
+    {
+      "id": "60-7",
+      "level": "Sheet",
+      "seconds": 16.922,
+      "tools": {
+        "import_excel": 1,
+        "read_range": 6,
+        "todo_write": 2,
+        "execute_sql": 1,
+        "write_workbook": 3
+      },
+      "write_errors": 0,
+      "output": true,
+      "exception": null,
+      "last_finish": "stop",
+      "requests": 13,
+      "http_errors": 0,
+      "input_tokens": 82249,
+      "output_tokens": 3578,
+      "prediction": "pass",
+      "input": "fail",
+      "guard": {
+        "alerts": [],
+        "errors": [],
+        "pending": false
+      },
+      "transport_retry": false
+    },
+    {
+      "id": "534-26",
+      "level": "Sheet",
+      "seconds": 12.938,
+      "tools": {
+        "import_excel": 1,
+        "read_range": 4,
+        "todo_write": 2,
+        "execute_sql": 3,
+        "load_skill": 2,
+        "write_workbook": 3
+      },
+      "write_errors": 3,
+      "output": false,
+      "exception": null,
+      "last_finish": "tool_calls",
+      "requests": 12,
+      "http_errors": 0,
+      "input_tokens": 53495,
+      "output_tokens": 2512,
+      "prediction": "missing",
+      "input": "fail",
+      "guard": {
+        "alerts": [],
+        "errors": [
+          "WORKBOOK_WRITE",
+          "WORKBOOK_WRITE",
+          "WORKBOOK_WRITE"
+        ],
+        "pending": true
+      },
+      "transport_retry": false
+    },
+    {
+      "id": "374-31",
+      "level": "Sheet",
+      "seconds": 28.141,
+      "tools": {
+        "import_excel": 1,
+        "read_range": 8,
+        "list_tables": 1,
+        "execute_sql": 5,
+        "todo_write": 2,
+        "load_skill": 1,
+        "write_workbook": 5
+      },
+      "write_errors": 1,
+      "output": true,
+      "exception": null,
+      "last_finish": "stop",
+      "requests": 21,
+      "http_errors": 0,
+      "input_tokens": 98704,
+      "output_tokens": 4928,
+      "prediction": "fail",
+      "input": "fail",
+      "guard": {
+        "alerts": [],
+        "errors": [
+          "WORKBOOK_WRITE"
+        ],
+        "pending": false
+      },
+      "transport_retry": false
+    },
+    {
+      "id": "408-5",
+      "level": "Sheet",
+      "seconds": 20.531,
+      "tools": {
+        "import_excel": 1,
+        "read_range": 12,
+        "todo_write": 1,
+        "execute_sql": 7,
+        "write_workbook": 2
+      },
+      "write_errors": 0,
+      "output": true,
+      "exception": null,
+      "last_finish": "stop",
+      "requests": 21,
+      "http_errors": 0,
+      "input_tokens": 127387,
+      "output_tokens": 2185,
+      "prediction": "fail",
+      "input": "fail",
+      "guard": {
+        "alerts": [],
+        "errors": [],
+        "pending": false
+      },
+      "transport_retry": false
+    }
+  ]
+}

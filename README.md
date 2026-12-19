@@ -2,7 +2,7 @@
 
 [评测报告索引](docs/metrics/README.md) · [复现实验](benchmarks/README.md) · [修改日志](CHANGELOG.md)
 
-2026-12-16 的 [SpreadsheetBench Verified 开发基线](docs/metrics/verified/2026-12-16-baseline.md)中，50 题有 40 题生成 XLSX，17 题通过（34%）。8 题中断后重启，按中断计失败时为 30%。
+在 [SpreadsheetBench Verified 固定 50 题复测](docs/metrics/verified/target-retest.md)中，49 题生成 XLSX，21 题通过（42%）。与[初始基线](docs/metrics/verified/2026-12-16-baseline.md)相比，通过率提高 8 个百分点，累计输入 Token 减少 25.8%。这是开发集单轮成绩，未测量 400 题全量表现。
 
 面向 Excel 数据整理的命令行 Agent Harness。模型通过 OpenAI 兼容接口选择工具，Harness 负责执行工具、交互权限确认、上下文压缩、任务清单和跨会话记忆。
 
@@ -80,6 +80,8 @@ fill_agent/
   config.py            # Settings 与配置校验
   prompts.py           # 填表业务提示词
   agent.py             # 主 Agent Loop
+  execution_guard.py   # 循环检测、执行预算和交付预留
+  model_view.py        # 模型侧工具筛选与说明精简
   hooks.py             # 实例级 Hook 注册与交互权限检查
   security.py          # SQL 提前检查
   database.py          # SQLite 只读执行约束
@@ -91,6 +93,8 @@ fill_agent/
   excel_importer.py    # Excel 导入
   workbook_reader.py   # 工作簿快照与坐标读取
   workbook_writer.py   # 副本写入和回读验证
+  workbook_guards.py   # 写入区域与公式静态校验
+  workbook_rows.py     # 区域内去空行、去重与重排
   verification.py      # 交付约束和修复预算
   metadata.py          # 表元数据
   memory.py            # 跨会话记忆
@@ -109,6 +113,21 @@ local/                 # 本地输出和日志，不进入 Git
 ```
 
 内部模块使用 `fill_agent.*` 导入，旧的 `from agent import FillAgent` 需改成 `from fill_agent.agent import FillAgent`。`main.py` 兼容的是启动命令。
+
+## XLSX 交付与执行预算
+
+用 `python -m fill_agent --outputs outputs.json` 为首次任务指定输出文件。下面的约束要求精确写入 D2:D69，且每格均为公式。
+
+```json
+{
+  "result.xlsx": {
+    "targets": [{"sheet": "Sheet1", "region": "D2:D69"}],
+    "checks": [{"sheet": "Sheet1", "region": "D2:D69", "op": "formula"}]
+  }
+}
+```
+
+只知道输出路径时可用 `{"result.xlsx": {}}`。工具自报的范围允许局部写入，调用方指定的范围仍需完整覆盖。写入器在发布副本前检查公式引用、区域和回读一致性。公式计算结果需要另行重算验证。详见[执行预算、上下文压缩与 XLSX 规则](docs/execution-guard.md)。
 
 ## CSV 交付验证
 

@@ -2,6 +2,15 @@
 
 from copy import deepcopy
 
+
+def scoped_schemas(schemas, contracts, unavailable=()):
+    """Only hide unavailable tools from the model. Execution still enforces permissions."""
+    hidden = set(unavailable)
+    if contracts and all(path.suffix.lower() == ".xlsx" for path in contracts):
+        hidden.update({"export_result", "export_merged"})
+    return [s for s in schemas if s["function"]["name"] not in hidden]
+
+
 _DESCRIPTIONS = {
     "import_excel": "按完整路径导入 Excel 各 Sheet，返回表名及字段。",
     "list_tables": "列出表、字段和行数。",

@@ -13,7 +13,7 @@ def main(argv=None):
     parser = argparse.ArgumentParser(description="Excel 数据整理与填报 Agent")
     parser.add_argument("--env-file", default=".env", help="配置文件路径（默认当前目录 .env）")
     parser.add_argument("--version", action="version", version="%(prog)s 0.1.0")
-    parser.add_argument("--outputs", type=Path, help="首次任务的 CSV 验收约束 JSON 文件")
+    parser.add_argument("--outputs", type=Path, help="首次任务的 CSV 或 XLSX 验收约束 JSON 文件")
     args = parser.parse_args(argv)
     load_dotenv(args.env_file, override=False)
     try:

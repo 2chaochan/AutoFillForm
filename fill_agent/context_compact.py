@@ -1,6 +1,7 @@
 """上下文压缩：历史截断、旧工具结果替换、结果预算与应急摘要。"""
 
 import copy
+import json
 from typing import Dict, List
 
 
@@ -13,7 +14,7 @@ class ContextCompactor:
     - reactive 兜底：API 报 token 超限时，激进压缩 + LLM 摘要
     """
 
-    def __init__(self, max_messages, max_tool_result_chars):
+    def __init__(self, max_messages, max_tool_result_chars, *, read_history_chars=6000):
         """
         初始化压缩器。
 
@@ -28,6 +29,15 @@ class ContextCompactor:
         self.micro_compact_threshold = 5000
         self.tool_preview_chars = 5000
         self.llm_summarize_compact = 500
+        self.read_history_chars = read_history_chars
+        self.task_index = None
+        self.summary_tokens = 0
+
+    def _pinned(self, messages, cut):
+        i = self.task_index
+        if i is not None and 0 < i < cut and messages[i].get("role") == "user":
+            return [messages[i]]
+        return []
 
     def compact(self, messages: List[Dict], llm) -> List[Dict]:
         """
@@ -90,14 +100,65 @@ class ContextCompactor:
             return messages  # 最近调用组已覆盖全部历史，无可丢弃的完整前缀。
 
         recent = messages[cut:]
-        skipped = cut - 1
+        pinned = self._pinned(messages, cut)
+        skipped = cut - 1 - len(pinned)
+        if not skipped:
+            return messages
 
         placeholder = {
             "role": "assistant",
             "content": f"[Earlier {skipped} messages snipped to save context space]",
         }
 
-        return [system_msg, placeholder] + recent
+        return [system_msg, placeholder, *pinned, *recent]
+
+    def _range_view(self, messages):
+        """Pack read JSON losslessly first. Thin older results only under pressure."""
+        if self.read_history_chars is None:
+            return set()
+        remaining = self.read_history_chars
+        reads = []
+        ranges = set()
+        for i, msg in enumerate(messages):
+            if msg.get("role") != "tool" or i == 0:
+                continue
+            # Match the adjacent assistant group, not globally reused call IDs.
+            if messages[i - 1].get("role") != "tool":
+                ranges = {
+                    c.get("id")
+                    for c in messages[i - 1].get("tool_calls") or []
+                    if c.get("function", {}).get("name") == "read_range"
+                }
+            if msg.get("tool_call_id") not in ranges:
+                continue
+            raw = msg.get("content", "")
+            try:
+                data = json.loads(raw)
+            except (ValueError, TypeError, RecursionError):
+                continue
+            if not isinstance(data, dict) or not isinstance(data.get("values"), list):
+                continue
+            packed = json.dumps(data, ensure_ascii=False, separators=(",", ":"))
+            if len(packed) < len(raw):
+                msg["content"] = packed
+            reads.append((i, data))
+        for i, data in reversed(reads[:-3]):
+            text = messages[i]["content"]
+            if len(text) > remaining:
+                rows = data["values"]
+                preview = {k: v for k, v in data.items() if k != "values"}
+                preview.update(row_count=len(rows), omitted="按原参数 read_range 重读")
+                if len(rows) > 2:
+                    preview.update(first=rows[0], last=rows[-1])
+                short = json.dumps(preview, ensure_ascii=False, separators=(",", ":"))
+                if len(short) > max(512, remaining):
+                    preview.pop("first", None)
+                    preview.pop("last", None)
+                    short = json.dumps(preview, ensure_ascii=False, separators=(",", ":"))
+                if len(short) < len(text):
+                    messages[i]["content"] = short
+            remaining = max(0, remaining - len(messages[i]["content"]))
+        return {i for i, _ in reads}
 
     def _micro_compact(self, messages: List[Dict]) -> List[Dict]:
         """
@@ -105,19 +166,18 @@ class ContextCompactor:
 
         OpenAI 格式适配：
         - tool result 是 {"role": "tool", "tool_call_id": "...", "content": "..."}
-        - 保留最近五条 tool result 完整（当前正在用的）
-        - 其余超过 5000 字符的 tool result 替换为占位符
+        - read_range 成功结果有独立预算，保留最近三次有效读取
+        - 其他工具保留最近五条工具消息中的内容，旧大结果用占位符替换
         """
         # 找到所有 tool 消息的索引
         tool_indices = [i for i, m in enumerate(messages) if m.get("role") == "tool"]
 
-        if len(tool_indices) <= 5:
-            return messages
+        ranges = self._range_view(messages)
 
         # 保留最近五条 tool result 完整，其余压缩
         for i in tool_indices[:-5]:
             content = messages[i].get("content", "")
-            if len(content) > self.micro_compact_threshold:
+            if i not in ranges and len(content) > self.micro_compact_threshold:
                 messages[i] = {
                     **messages[i],
                     "content": "[Earlier tool result compacted to save context space]",
@@ -182,7 +242,9 @@ class ContextCompactor:
             "content": f"[Conversation history summary]: {summary}",
         }
 
-        return self._tool_result_budget([system_msg, summary_msg] + recent)
+        return self._tool_result_budget(
+            [system_msg, summary_msg, *self._pinned(messages, cut), *recent]
+        )
 
     def _llm_summarize(self, old_messages: List[Dict], llm) -> str:
         """
@@ -227,6 +289,7 @@ class ContextCompactor:
                 ],
                 None,
             )
+            self.summary_tokens += response.get("total_tokens") or 0
             return response.get("content", "摘要生成失败")
         except Exception as e:
             print(f"[上下文压缩] 摘要生成失败: {e}")

@@ -1,0 +1,19 @@
+{
+  "run": "baseline-20261219-220451",
+  "tasks": 50,
+  "reads": 363,
+  "uncached_loads": 209,
+  "uncached_seconds": 22.372316200024216,
+  "cached_loads": 50,
+  "cached_seconds": 2.892643499886617,
+  "initial": 254,
+  "valid": 209,
+  "tool_turns": 671,
+  "original_chars": 1973087,
+  "packed_chars": 1770628,
+  "budgeted_chars": 1702503,
+  "preview_occurrences": 38,
+  "oversized": 44,
+  "original_schema_chars": 3910,
+  "scoped_schema_chars": 2630
+}
